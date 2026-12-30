@@ -12,8 +12,8 @@ import {
   Languages,
   Loader2,
   Mic,
+  Paperclip,
   PenLine,
-  Plus,
   RotateCcw,
   Square,
   Volume2,
@@ -106,7 +106,6 @@ export function ChatView({
     }
   }, [initialPrompt, onClearInitialPrompt]);
 
-  // Auto-grow textarea like ChatGPT
   useEffect(() => {
     const el = textareaRef.current;
     if (!el) return;
@@ -482,30 +481,30 @@ export function ChatView({
     {
       mode: 'writing',
       icon: PenLine,
-      iconColor: 'text-teal-600 dark:text-teal-400',
-      label: language === 'sw' ? 'Nisaidie kuandika' : 'Help me write',
+      iconColor: 'text-[#3987FF]',
+      label: language === 'sw' ? 'Nisaidie kuandika' : 'Write anything',
     },
     {
       mode: 'coding',
       icon: Code2,
-      iconColor: 'text-sky-600 dark:text-sky-400',
-      label: language === 'sw' ? 'Andika msimbo' : 'Code',
+      iconColor: 'text-[#20D6C2]',
+      label: language === 'sw' ? 'Andika msimbo' : 'Code & debug',
     },
     {
       mode: 'translation',
       icon: Languages,
-      iconColor: 'text-amber-600 dark:text-amber-400',
-      label: language === 'sw' ? 'Tafsiri' : 'Translate',
+      iconColor: 'text-[#925CFF]',
+      label: language === 'sw' ? 'Tafsiri SW/EN' : 'Translate SW / EN',
     },
     {
       mode: 'education',
       icon: BookOpen,
-      iconColor: 'text-emerald-600 dark:text-emerald-400',
-      label: language === 'sw' ? 'Nifundishe' : 'Learn',
+      iconColor: 'text-[#60A5FA]',
+      label: language === 'sw' ? 'Nifundishe' : 'Learn a topic',
     },
   ];
 
-  // Shared ChatGPT-style pill composer
+  // Glassmorphic rounded message composer with Electric Blue -> Purple gradient Send button
   const composerBlock = (
     <div className="w-full max-w-[48rem] mx-auto space-y-2">
       {attachError && (
@@ -520,13 +519,11 @@ export function ChatView({
           {attachments.map((att, idx) => (
             <div
               key={`${att.name}-${idx}`}
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-slate-100 dark:bg-[#192230] border border-slate-200 dark:border-white/10 text-xs text-slate-800 dark:text-slate-200"
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-white dark:bg-[#151B2B] border border-slate-200 dark:border-[#8BA8E0]/[0.16] text-xs text-slate-800 dark:text-[#F5F7FF]"
             >
-              <FileText className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400 shrink-0" />
+              <FileText className="w-3.5 h-3.5 text-[#3987FF] shrink-0" />
               <span className="truncate max-w-[160px]">{att.name}</span>
-              <span className="text-slate-400 dark:text-slate-500 font-mono">
-                {att.sizeLabel}
-              </span>
+              <span className="text-slate-400 dark:text-[#A6AEC0] font-mono">{att.sizeLabel}</span>
               <button
                 type="button"
                 onClick={() => setAttachments((prev) => prev.filter((_, i) => i !== idx))}
@@ -540,16 +537,15 @@ export function ChatView({
         </div>
       )}
 
-      {/* Active focused tool pill inside composer */}
       {toolMode !== 'general' && (
         <div className="px-2 flex items-center gap-1.5">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-teal-50 dark:bg-teal-500/15 border border-teal-200/80 dark:border-teal-400/25 text-[11px] font-medium text-teal-700 dark:text-teal-300">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#3987FF]/10 border border-[#3987FF]/28 text-[11px] font-medium text-[#2563EB] dark:text-[#93C5FD]">
             <span>{currentTool.label[language]}</span>
             <button
               type="button"
               onClick={() => onToolModeChange('general')}
               aria-label="Reset tool mode"
-              className="hover:text-teal-950 dark:hover:text-white"
+              className="hover:opacity-75"
             >
               <X className="w-3 h-3" />
             </button>
@@ -557,7 +553,7 @@ export function ChatView({
         </div>
       )}
 
-      <div className="rounded-[28px] bg-white dark:bg-[#18212E] border border-slate-200 dark:border-white/[0.1] shadow-[0_2px_16px_rgba(15,23,42,0.06)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.35)] px-3 pt-2.5 pb-2 transition-shadow focus-within:border-teal-500/60 dark:focus-within:border-teal-400/45 focus-within:shadow-[0_4px_22px_rgba(13,148,136,0.12)]">
+      <div className="rounded-[26px] bg-white/95 dark:bg-[#151B2B]/88 backdrop-blur-xl border border-slate-200 dark:border-[#8BA8E0]/[0.16] shadow-[0_8px_32px_rgba(15,23,42,0.06)] dark:shadow-[0_10px_36px_rgba(0,0,0,0.42)] px-3 pt-2.5 pb-2 transition-all focus-within:border-[#3987FF]/60 dark:focus-within:border-[#3987FF]/55 focus-within:shadow-[0_0_0_3px_rgba(57,135,255,0.14)]">
         <input
           ref={fileInputRef}
           type="file"
@@ -582,33 +578,42 @@ export function ChatView({
                 ? t.chat.transcribingMic
                 : t.chat.placeholder
           }
-          className="w-full bg-transparent text-[0.96rem] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 resize-none max-h-[200px] px-2.5 py-1 focus:outline-none leading-relaxed"
+          className="w-full bg-transparent text-[0.95rem] text-slate-900 dark:text-[#F5F7FF] placeholder:text-slate-400 dark:placeholder:text-[#A6AEC0]/70 resize-none max-h-[200px] px-2.5 py-1 focus:outline-none leading-relaxed"
         />
 
-        <div className="flex items-center justify-between gap-2 pt-1">
-          {/* Left ChatGPT-style utility icons: + Attach, Create image */}
-          <div className="flex items-center gap-0.5">
+        <div className="flex items-center justify-between gap-2 pt-1.5">
+          {/* Left Action Icons: Attach, Image Generation, Voice Mode */}
+          <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
               title={t.chat.attach}
               aria-label={t.chat.attach}
-              className="w-9 h-9 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.08] transition-colors"
+              className="w-9 h-9 rounded-full flex items-center justify-center text-slate-500 dark:text-[#A6AEC0] hover:text-[#3987FF] hover:bg-[#3987FF]/10 transition-colors"
             >
-              <Plus className="w-[18px] h-[18px]" />
+              <Paperclip className="w-[18px] h-[18px]" />
             </button>
             <button
               type="button"
               onClick={() => onOpenImageStudioWithPrompt(input.trim())}
               title={t.chat.imageGen}
               aria-label={t.chat.imageGen}
-              className="w-9 h-9 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.08] transition-colors"
+              className="w-9 h-9 rounded-full flex items-center justify-center text-slate-500 dark:text-[#A6AEC0] hover:text-[#925CFF] hover:bg-[#925CFF]/12 transition-colors"
             >
               <ImagePlus className="w-[18px] h-[18px]" />
             </button>
+            <button
+              type="button"
+              onClick={onOpenVoiceStudio}
+              title={t.chat.voiceMode}
+              aria-label={t.chat.voiceMode}
+              className="w-9 h-9 rounded-full flex items-center justify-center text-slate-500 dark:text-[#A6AEC0] hover:text-[#20D6C2] hover:bg-[#20D6C2]/12 transition-colors"
+            >
+              <AudioLines className="w-[18px] h-[18px]" />
+            </button>
           </div>
 
-          {/* Right controls: Mic Dictate + Voice Mode / Send */}
+          {/* Right Controls: Microphone Dictation + Electric-Blue-to-Purple Send */}
           <div className="flex items-center gap-1.5">
             <button
               type="button"
@@ -618,12 +623,12 @@ export function ChatView({
               aria-label={dictating ? t.chat.stopDictate : t.chat.dictate}
               className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors disabled:opacity-40 ${
                 dictating
-                  ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300 animate-pulse'
-                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.08]'
+                  ? 'bg-rose-500/18 text-rose-500 dark:text-rose-300 animate-pulse'
+                  : 'text-slate-500 dark:text-[#A6AEC0] hover:text-[#F5F7FF] hover:bg-slate-100 dark:hover:bg-white/[0.08]'
               }`}
             >
               {transcribingMic ? (
-                <Loader2 className="w-[18px] h-[18px] animate-spin" />
+                <Loader2 className="w-[18px] h-[18px] animate-spin text-[#3987FF]" />
               ) : dictating ? (
                 <Square className="w-3.5 h-3.5 fill-current" />
               ) : (
@@ -631,22 +636,12 @@ export function ChatView({
               )}
             </button>
 
-            <button
-              type="button"
-              onClick={onOpenVoiceStudio}
-              title={t.chat.voiceMode}
-              aria-label={t.chat.voiceMode}
-              className="w-9 h-9 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.08] transition-colors"
-            >
-              <AudioLines className="w-[18px] h-[18px]" />
-            </button>
-
             {streaming ? (
               <button
                 type="button"
                 onClick={stopStreaming}
                 aria-label={t.chat.stop}
-                className="w-9 h-9 rounded-full bg-teal-600 dark:bg-teal-500 text-white flex items-center justify-center hover:opacity-90 transition-opacity shrink-0"
+                className="alfinix-send-btn w-9 h-9 rounded-full text-white flex items-center justify-center transition-all shrink-0"
               >
                 <Square className="w-3.5 h-3.5 fill-current" />
               </button>
@@ -656,9 +651,9 @@ export function ChatView({
                 onClick={() => void sendMessage()}
                 disabled={!input.trim() && attachments.length === 0}
                 aria-label={t.chat.send}
-                className="w-9 h-9 rounded-full bg-gradient-to-br from-teal-600 to-sky-600 dark:from-teal-500 dark:to-sky-500 text-white flex items-center justify-center hover:opacity-92 transition-opacity disabled:bg-slate-200 disabled:bg-none dark:disabled:bg-white/10 disabled:text-slate-400 dark:disabled:text-slate-500 disabled:cursor-not-allowed shrink-0"
+                className="alfinix-send-btn w-9 h-9 rounded-full text-white flex items-center justify-center transition-all disabled:opacity-35 disabled:shadow-none disabled:cursor-not-allowed shrink-0"
               >
-                <ArrowUp className="w-[18px] h-[18px] stroke-[2.25]" />
+                <ArrowUp className="w-[18px] h-[18px] stroke-[2.3]" />
               </button>
             )}
           </div>
@@ -670,15 +665,27 @@ export function ChatView({
   const hasMessages = messages.length > 0;
 
   return (
-    <div className="flex flex-col h-full min-h-0 bg-white dark:bg-[#0B0F17] transition-colors">
-      {/* Subtle guest reminder line */}
+    <div className="relative flex flex-col h-full min-h-0 bg-[#F4F6FB] dark:bg-[#101522] overflow-hidden transition-colors duration-200">
+      {/* Subtle ambient glow strictly on dark empty state (zero layout clutter) */}
+      {!hasMessages && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none hidden dark:block absolute inset-x-0 top-[14%] h-[420px] opacity-40"
+          style={{
+            background:
+              'radial-gradient(ellipse 46% 42% at 50% 45%, rgba(57,135,255,0.22), rgba(146,92,255,0.12) 48%, transparent 78%)',
+          }}
+        />
+      )}
+
+      {/* Subtle Guest Reminder Line */}
       {!userId && (
-        <div className="px-4 sm:px-6 py-1.5 text-center text-xs text-slate-500 dark:text-slate-400">
+        <div className="relative z-10 px-4 sm:px-6 py-1.5 text-center text-xs text-slate-500 dark:text-[#A6AEC0]">
           <span>{t.chat.guestBanner} </span>
           <button
             type="button"
             onClick={onOpenAuth}
-            className="text-teal-700 dark:text-teal-300 hover:underline font-medium"
+            className="text-[#3987FF] hover:underline font-medium"
           >
             {t.auth.signIn}
           </button>
@@ -686,20 +693,29 @@ export function ChatView({
       )}
 
       {!hasMessages ? (
-        /* Centered ChatGPT Empty State */
-        <div className="flex-1 flex flex-col items-center justify-center px-4 sm:px-6 pb-14">
-          <div className="w-full max-w-[48rem] flex flex-col items-center gap-6">
-            <div className="flex flex-col items-center gap-3 text-center">
-              <AlfanixLogo size={40} />
-              <h1 className="font-display text-2xl sm:text-[2rem] font-semibold tracking-tight text-slate-900 dark:text-slate-50">
-                {t.chat.welcomeHeading}
-              </h1>
+        /* Stunning Welcome Screen */
+        <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 sm:px-6 pb-12">
+          <div className="w-full max-w-[48rem] flex flex-col items-center gap-7">
+            <div className="flex flex-col items-center gap-4 text-center">
+              <div className="p-2 rounded-[22px] bg-white/80 dark:bg-[#151B2B]/90 border border-slate-200 dark:border-[#3987FF]/25 shadow-[0_0_32px_rgba(57,135,255,0.18)]">
+                <AlfanixLogo size={46} />
+              </div>
+              <div className="space-y-2">
+                <h1 className="font-display text-3xl sm:text-[2.35rem] font-semibold tracking-tight text-slate-900 dark:text-[#F5F7FF] leading-tight">
+                  {t.chat.welcomeHeading}
+                </h1>
+                <p className="text-sm sm:text-[0.95rem] text-slate-500 dark:text-[#A6AEC0] max-w-lg mx-auto">
+                  {language === 'sw'
+                    ? 'Akili Yako. Mustakabali Wako. Zungumza, andika, buni na utatue changamoto kwa Kiswahili na Kiingereza.'
+                    : 'Your Intelligence. Your Future. Ask, create, code, or speak naturally in English and Kiswahili.'}
+                </p>
+              </div>
             </div>
 
             {composerBlock}
 
-            {/* Lightweight quick suggestion pills */}
-            <div className="flex flex-wrap items-center justify-center gap-2">
+            {/* Lightweight Quick Suggestion Chips */}
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
               {suggestions.map((item) => {
                 const Icon = item.icon;
                 const def = TOOL_DEFINITIONS.find((d) => d.id === item.mode);
@@ -712,7 +728,7 @@ export function ChatView({
                       if (def) setInput(def.starterPrompt[language]);
                       textareaRef.current?.focus();
                     }}
-                    className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white dark:bg-transparent border border-slate-200 dark:border-white/[0.12] hover:bg-slate-50 dark:hover:bg-white/[0.06] text-xs font-medium text-slate-700 dark:text-slate-300 transition-colors"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white dark:bg-[#151B2B]/80 backdrop-blur-md border border-slate-200 dark:border-[#8BA8E0]/[0.14] hover:border-[#3987FF]/45 hover:bg-slate-50 dark:hover:bg-[#1B2338] text-xs font-medium text-slate-700 dark:text-[#E2E8F0] transition-all"
                   >
                     <Icon className={`w-3.5 h-3.5 ${item.iconColor}`} />
                     <span>{item.label}</span>
@@ -723,10 +739,10 @@ export function ChatView({
           </div>
         </div>
       ) : (
-        /* Active ChatGPT Conversation Stream */
+        /* Active Spacious Conversation Area */
         <>
-          <div className="flex-1 overflow-y-auto px-4 sm:px-6 pt-4 pb-6">
-            <div className="max-w-[48rem] mx-auto space-y-7">
+          <div className="flex-1 overflow-y-auto px-4 sm:px-6 pt-5 pb-6">
+            <div className="max-w-[48rem] mx-auto space-y-6">
               {messages.map((msg, idx) => {
                 const isUser = msg.role === 'user';
                 const isLastAssistant = !isUser && idx === messages.length - 1;
@@ -738,17 +754,17 @@ export function ChatView({
                     }`}
                   >
                     {!isUser && (
-                      <div className="mt-0.5 shrink-0">
-                        <AlfanixLogo size={26} />
+                      <div className="mt-1 shrink-0">
+                        <AlfanixLogo size={28} />
                       </div>
                     )}
 
-                    <div className={`min-w-0 ${isUser ? 'max-w-[82%] sm:max-w-[72%]' : 'flex-1'}`}>
+                    <div className={`min-w-0 ${isUser ? 'max-w-[82%] sm:max-w-[74%]' : 'flex-1'}`}>
                       {isUser ? (
-                        <div className="rounded-[24px] bg-teal-50 dark:bg-[#162632] text-slate-900 dark:text-slate-100 border border-teal-200/60 dark:border-teal-500/15 px-4 sm:px-5 py-2.5 text-[0.95rem] leading-relaxed whitespace-pre-wrap break-words">
+                        <div className="rounded-[24px] rounded-br-lg bg-gradient-to-br from-[#3987FF]/14 to-[#925CFF]/14 dark:from-[#213054] dark:to-[#242048] border border-[#3987FF]/22 dark:border-[#3987FF]/28 px-4 sm:px-5 py-3 text-[0.95rem] text-slate-900 dark:text-[#F5F7FF] leading-relaxed whitespace-pre-wrap break-words shadow-xs">
                           {msg.content}
                           {msg.attachmentNames.length > 0 && (
-                            <div className="mt-2 pt-2 border-t border-teal-200/60 dark:border-white/10 flex flex-wrap gap-x-3 gap-y-1 text-xs text-teal-700 dark:text-teal-300">
+                            <div className="mt-2 pt-2 border-t border-[#3987FF]/20 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[#2563EB] dark:text-[#20D6C2]">
                               {msg.attachmentNames.map((name, i) => (
                                 <span key={`${name}-${i}`} className="inline-flex items-center gap-1">
                                   <FileText className="w-3 h-3" />
@@ -759,36 +775,45 @@ export function ChatView({
                           )}
                         </div>
                       ) : (
-                        /* Unboxed borderless ChatGPT-style assistant message */
-                        <div className="space-y-2 pt-0.5">
+                        /* Clean Glassmorphic AI Response Bubble */
+                        <div className="rounded-[22px] bg-white dark:bg-[#151B2B]/82 backdrop-blur-sm border border-slate-200/80 dark:border-[#8BA8E0]/[0.12] px-4 sm:px-5 py-3.5 shadow-[0_2px_12px_rgba(15,23,42,0.03)] dark:shadow-[0_4px_18px_rgba(0,0,0,0.2)] space-y-2.5">
                           {msg.error ? (
-                            <div className="rounded-2xl bg-rose-50 dark:bg-rose-950/35 border border-rose-200 dark:border-rose-500/25 p-3.5 flex items-start gap-2.5 text-sm text-rose-700 dark:text-rose-200">
+                            <div className="rounded-xl bg-rose-50 dark:bg-rose-950/35 border border-rose-200 dark:border-rose-500/25 p-3.5 flex items-start gap-2.5 text-sm text-rose-700 dark:text-rose-200">
                               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-500 dark:text-rose-400" />
                               <p className="leading-relaxed break-words">{msg.error}</p>
                             </div>
                           ) : msg.content ? (
                             <MarkdownMessage content={msg.content} />
                           ) : (
-                            <div className="flex items-center gap-1.5 py-2" aria-live="polite" aria-label={t.chat.typing}>
-                              <span
-                                className="alfinix-typing-dot w-2 h-2 rounded-full bg-teal-500"
-                                style={{ animationDelay: '0ms' }}
-                              />
-                              <span
-                                className="alfinix-typing-dot w-2 h-2 rounded-full bg-sky-500"
-                                style={{ animationDelay: '150ms' }}
-                              />
-                              <span
-                                className="alfinix-typing-dot w-2 h-2 rounded-full bg-amber-500"
-                                style={{ animationDelay: '300ms' }}
-                              />
+                            <div
+                              className="flex items-center gap-2 py-1.5"
+                              aria-live="polite"
+                              aria-label={t.chat.typing}
+                            >
+                              <div className="flex items-center gap-1.5">
+                                <span
+                                  className="alfinix-typing-dot w-2 h-2 rounded-full bg-[#3987FF]"
+                                  style={{ animationDelay: '0ms' }}
+                                />
+                                <span
+                                  className="alfinix-typing-dot w-2 h-2 rounded-full bg-[#925CFF]"
+                                  style={{ animationDelay: '160ms' }}
+                                />
+                                <span
+                                  className="alfinix-typing-dot w-2 h-2 rounded-full bg-[#20D6C2]"
+                                  style={{ animationDelay: '320ms' }}
+                                />
+                              </div>
+                              <span className="text-xs text-slate-500 dark:text-[#A6AEC0]">
+                                {t.chat.typing}...
+                              </span>
                             </div>
                           )}
 
                           {!msg.pending && (msg.content || msg.error) && (
                             <div
-                              className={`flex items-center gap-1 pt-0.5 text-slate-400 dark:text-slate-500 transition-opacity ${
-                                isLastAssistant ? 'opacity-100' : 'opacity-70 sm:opacity-0 sm:group-hover:opacity-100'
+                              className={`flex items-center gap-1 pt-1.5 border-t border-slate-100 dark:border-[#8BA8E0]/[0.08] text-slate-400 dark:text-[#A6AEC0] transition-opacity ${
+                                isLastAssistant ? 'opacity-100' : 'opacity-75 sm:opacity-60 sm:group-hover:opacity-100'
                               }`}
                             >
                               {msg.content && (
@@ -798,26 +823,32 @@ export function ChatView({
                                     onClick={() => handleCopy(msg.id, msg.content)}
                                     title={copiedId === msg.id ? t.chat.copied : t.chat.copy}
                                     aria-label={copiedId === msg.id ? t.chat.copied : t.chat.copy}
-                                    className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-white/[0.07] hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
+                                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-white/[0.06] hover:text-slate-900 dark:hover:text-[#F5F7FF] text-xs transition-colors"
                                   >
                                     {copiedId === msg.id ? (
-                                      <Check className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+                                      <Check className="w-3.5 h-3.5 text-[#20D6C2]" />
                                     ) : (
-                                      <Copy className="w-4 h-4" />
+                                      <Copy className="w-3.5 h-3.5" />
                                     )}
+                                    <span className="hidden sm:inline">
+                                      {copiedId === msg.id ? t.chat.copied : t.chat.copy}
+                                    </span>
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => handleSpeak(msg.id, msg.content)}
                                     title={speakingId === msg.id ? t.voice.stopAudio : t.chat.readAloud}
                                     aria-label={speakingId === msg.id ? t.voice.stopAudio : t.chat.readAloud}
-                                    className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-white/[0.07] hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
+                                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-white/[0.06] hover:text-slate-900 dark:hover:text-[#F5F7FF] text-xs transition-colors"
                                   >
                                     {speakingId === msg.id ? (
-                                      <VolumeX className="w-4 h-4 text-sky-500" />
+                                      <VolumeX className="w-3.5 h-3.5 text-[#20D6C2]" />
                                     ) : (
-                                      <Volume2 className="w-4 h-4" />
+                                      <Volume2 className="w-3.5 h-3.5" />
                                     )}
+                                    <span className="hidden sm:inline">
+                                      {speakingId === msg.id ? t.voice.stopAudio : t.chat.readAloud}
+                                    </span>
                                   </button>
                                 </>
                               )}
@@ -827,9 +858,10 @@ export function ChatView({
                                   onClick={handleRegenerate}
                                   title={t.chat.regenerate}
                                   aria-label={t.chat.regenerate}
-                                  className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-white/[0.07] hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
+                                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-white/[0.06] hover:text-slate-900 dark:hover:text-[#F5F7FF] text-xs transition-colors"
                                 >
-                                  <RotateCcw className="w-4 h-4" />
+                                  <RotateCcw className="w-3.5 h-3.5" />
+                                  <span className="hidden sm:inline">{t.chat.regenerate}</span>
                                 </button>
                               )}
                             </div>
@@ -844,10 +876,10 @@ export function ChatView({
             </div>
           </div>
 
-          {/* Bottom-docked borderless ChatGPT composer */}
-          <div className="px-4 sm:px-6 pb-3 pt-1 bg-white dark:bg-[#0B0F17]">
+          {/* Bottom-docked rounded composer */}
+          <div className="px-4 sm:px-6 pb-3 pt-1 bg-[#F4F6FB]/95 dark:bg-[#101522]/95 backdrop-blur-md">
             {composerBlock}
-            <p className="text-center text-[11px] text-slate-400 dark:text-slate-500 mt-2">
+            <p className="text-center text-[11px] text-slate-400 dark:text-[#A6AEC0]/70 mt-2">
               {language === 'sw'
                 ? 'ALFINIX AI inaweza kufanya makosa. Hakiki taarifa muhimu.'
                 : 'ALFINIX AI can make mistakes. Check important info.'}

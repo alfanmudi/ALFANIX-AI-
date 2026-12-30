@@ -167,45 +167,43 @@ export function VideoStudioView({
   };
 
   return (
-    <div className="h-full overflow-y-auto px-4 sm:px-8 py-6 sm:py-8 bg-slate-50 dark:bg-[#080C12] transition-colors">
+    <div className="h-full overflow-y-auto px-4 sm:px-8 py-6 sm:py-8 bg-[#F4F6FB] dark:bg-[#101522] transition-colors">
       <div className="max-w-5xl mx-auto space-y-8">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 dark:border-white/[0.08] pb-5">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 dark:border-[#8BA8E0]/[0.12] pb-5">
           <div className="space-y-1">
-            <h1 className="font-display text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white">
+            <h1 className="font-display text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-[#F5F7FF]">
               {t.video.title}
             </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-400 max-w-2xl">
+            <p className="text-sm text-slate-600 dark:text-[#A6AEC0] max-w-2xl">
               {t.video.subtitle}
             </p>
           </div>
           {userId && (
-            <div className="text-xs text-slate-600 dark:text-slate-400 font-mono tabular-nums whitespace-nowrap shrink-0">
+            <div className="text-xs text-slate-600 dark:text-[#A6AEC0] font-mono tabular-nums whitespace-nowrap shrink-0">
               {language === 'sw' ? 'Salio la video:' : 'Video credits:'}{' '}
-              <span className="text-amber-600 dark:text-amber-300 font-semibold">
-                {videoCredits}
-              </span>
+              <span className="text-[#925CFF] font-semibold">{videoCredits}</span>
             </div>
           )}
         </div>
 
-        <div className="rounded-2xl bg-amber-50/80 dark:bg-[#0E141E] border border-amber-200/80 dark:border-amber-500/25 p-4 flex items-start gap-3 text-xs leading-relaxed">
-          <Info className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+        <div className="rounded-2xl bg-[#925CFF]/8 dark:bg-[#151B2B] border border-[#925CFF]/25 p-4 flex items-start gap-3 text-xs leading-relaxed">
+          <Info className="w-4 h-4 text-[#925CFF] shrink-0 mt-0.5" />
           <div className="space-y-1">
-            <p className="font-semibold text-amber-800 dark:text-amber-200">
+            <p className="font-semibold text-purple-800 dark:text-[#DDD6FE]">
               {t.video.availabilityTitle}
             </p>
-            <p className="text-slate-700 dark:text-slate-300">{t.video.paidNotice}</p>
+            <p className="text-slate-700 dark:text-[#A6AEC0]">{t.video.paidNotice}</p>
           </div>
         </div>
 
-        <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-[#0E141E] border border-slate-200 dark:border-white/[0.08]">
+        <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-[#151B2B] border border-slate-200 dark:border-[#8BA8E0]/[0.12]">
           <button
             type="button"
             onClick={() => setMode('text')}
-            className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 ${
+            className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all whitespace-nowrap shrink-0 ${
               mode === 'text'
-                ? 'bg-white dark:bg-teal-500/20 text-teal-700 dark:text-teal-200 shadow-xs dark:shadow-none'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-white dark:bg-[#925CFF]/22 text-purple-800 dark:text-[#F5F7FF] shadow-xs dark:shadow-none'
+                : 'text-slate-600 dark:text-[#A6AEC0] hover:text-slate-900 dark:hover:text-[#F5F7FF]'
             }`}
           >
             {t.video.tabText}
@@ -213,10 +211,10 @@ export function VideoStudioView({
           <button
             type="button"
             onClick={() => setMode('image')}
-            className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 ${
+            className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all whitespace-nowrap shrink-0 ${
               mode === 'image'
-                ? 'bg-white dark:bg-teal-500/20 text-teal-700 dark:text-teal-200 shadow-xs dark:shadow-none'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-white dark:bg-[#925CFF]/22 text-purple-800 dark:text-[#F5F7FF] shadow-xs dark:shadow-none'
+                : 'text-slate-600 dark:text-[#A6AEC0] hover:text-slate-900 dark:hover:text-[#F5F7FF]'
             }`}
           >
             {t.video.tabImage}
@@ -224,7 +222,7 @@ export function VideoStudioView({
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          <div className="lg:col-span-5 rounded-2xl bg-white dark:bg-[#0E141E] border border-slate-200 dark:border-white/[0.08] p-5 space-y-4 shadow-xs">
+          <div className="lg:col-span-5 rounded-2xl bg-white dark:bg-[#151B2B] border border-slate-200 dark:border-[#8BA8E0]/[0.12] p-5 space-y-4 shadow-xs">
             {mode === 'image' && (
               <div>
                 <input
@@ -237,7 +235,7 @@ export function VideoStudioView({
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="w-full rounded-xl border border-dashed border-slate-300 dark:border-white/20 hover:border-amber-500 bg-slate-50 dark:bg-[#080C12] p-4 flex flex-col items-center justify-center gap-2 text-xs text-slate-600 dark:text-slate-300"
+                  className="w-full rounded-xl border border-dashed border-slate-300 dark:border-[#8BA8E0]/25 hover:border-[#925CFF] bg-slate-50 dark:bg-[#101522] p-4 flex flex-col items-center justify-center gap-2 text-xs text-slate-600 dark:text-[#A6AEC0]"
                 >
                   {refImageUrl ? (
                     <>
@@ -246,13 +244,11 @@ export function VideoStudioView({
                         alt={refImageName}
                         className="max-h-32 rounded-lg object-contain"
                       />
-                      <span className="truncate max-w-full text-slate-500 dark:text-slate-400">
-                        {refImageName}
-                      </span>
+                      <span className="truncate max-w-full">{refImageName}</span>
                     </>
                   ) : (
                     <>
-                      <Upload className="w-5 h-5 text-amber-600 dark:text-amber-400" />
+                      <Upload className="w-5 h-5 text-[#925CFF]" />
                       <span>
                         {language === 'sw' ? 'Pakia picha ya kuanzia' : 'Upload starting frame'}
                       </span>
@@ -263,7 +259,7 @@ export function VideoStudioView({
             )}
 
             <label className="block space-y-1.5">
-              <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <span className="text-xs font-medium text-slate-700 dark:text-[#F5F7FF]">
                 Prompt
               </span>
               <textarea
@@ -272,28 +268,28 @@ export function VideoStudioView({
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
                 placeholder={t.video.promptPlaceholder}
-                className="w-full rounded-xl bg-slate-50 dark:bg-[#080C12] border border-slate-300 dark:border-white/10 p-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-teal-500 focus:outline-none resize-none"
+                className="w-full rounded-xl bg-slate-50 dark:bg-[#101522] border border-slate-300 dark:border-[#8BA8E0]/[0.14] p-3 text-sm text-slate-900 dark:text-[#F5F7FF] placeholder:text-slate-400 dark:placeholder:text-[#A6AEC0]/65 focus:border-[#3987FF] focus:outline-none resize-none"
               />
             </label>
 
             <div className="grid grid-cols-3 gap-2.5">
               <label className="space-y-1 text-xs">
-                <span className="text-slate-500 dark:text-slate-400">Ratio</span>
+                <span className="text-slate-500 dark:text-[#A6AEC0]">Ratio</span>
                 <select
                   value={aspectRatio}
                   onChange={(e) => setAspectRatio(e.target.value as '16:9' | '9:16')}
-                  className="w-full rounded-lg bg-slate-50 dark:bg-[#080C12] border border-slate-300 dark:border-white/10 px-2.5 py-2 text-xs text-slate-900 dark:text-white"
+                  className="w-full rounded-lg bg-slate-50 dark:bg-[#101522] border border-slate-300 dark:border-[#8BA8E0]/[0.14] px-2.5 py-2 text-xs text-slate-900 dark:text-[#F5F7FF]"
                 >
                   <option value="16:9">16:9</option>
                   <option value="9:16">9:16</option>
                 </select>
               </label>
               <label className="space-y-1 text-xs">
-                <span className="text-slate-500 dark:text-slate-400">Length</span>
+                <span className="text-slate-500 dark:text-[#A6AEC0]">Length</span>
                 <select
                   value={duration}
                   onChange={(e) => setDuration(e.target.value as '5s' | '8s' | '10s')}
-                  className="w-full rounded-lg bg-slate-50 dark:bg-[#080C12] border border-slate-300 dark:border-white/10 px-2.5 py-2 text-xs text-slate-900 dark:text-white"
+                  className="w-full rounded-lg bg-slate-50 dark:bg-[#101522] border border-slate-300 dark:border-[#8BA8E0]/[0.14] px-2.5 py-2 text-xs text-slate-900 dark:text-[#F5F7FF]"
                 >
                   <option value="5s">5s</option>
                   <option value="8s">8s</option>
@@ -301,11 +297,11 @@ export function VideoStudioView({
                 </select>
               </label>
               <label className="space-y-1 text-xs">
-                <span className="text-slate-500 dark:text-slate-400">Quality</span>
+                <span className="text-slate-500 dark:text-[#A6AEC0]">Quality</span>
                 <select
                   value={resolution}
                   onChange={(e) => setResolution(e.target.value as '360p' | '720p')}
-                  className="w-full rounded-lg bg-slate-50 dark:bg-[#080C12] border border-slate-300 dark:border-white/10 px-2.5 py-2 text-xs text-slate-900 dark:text-white"
+                  className="w-full rounded-lg bg-slate-50 dark:bg-[#101522] border border-slate-300 dark:border-[#8BA8E0]/[0.14] px-2.5 py-2 text-xs text-slate-900 dark:text-[#F5F7FF]"
                 >
                   <option value="360p">360p</option>
                   <option value="720p">720p</option>
@@ -324,7 +320,7 @@ export function VideoStudioView({
               type="button"
               onClick={() => void handleGenerate()}
               disabled={busy}
-              className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-teal-600 via-sky-600 to-amber-600 text-white font-semibold text-sm hover:opacity-92 transition-opacity disabled:opacity-50"
+              className="alfinix-send-btn w-full py-2.5 px-4 rounded-xl text-white font-semibold text-sm transition-all disabled:opacity-50"
             >
               {busy
                 ? language === 'sw'
@@ -334,18 +330,18 @@ export function VideoStudioView({
             </button>
           </div>
 
-          <div className="lg:col-span-7 rounded-2xl bg-white dark:bg-[#0E141E] border border-slate-200 dark:border-white/[0.08] p-5 flex flex-col min-h-[340px] shadow-xs">
+          <div className="lg:col-span-7 rounded-2xl bg-white dark:bg-[#151B2B] border border-slate-200 dark:border-[#8BA8E0]/[0.12] p-5 flex flex-col min-h-[340px] shadow-xs">
             {videoUrl ? (
               <div className="flex flex-col gap-3 flex-1">
                 <video src={videoUrl} controls className="w-full rounded-xl bg-black max-h-[420px]" />
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs text-slate-600 dark:text-slate-400 truncate">
+                  <span className="text-xs text-slate-600 dark:text-[#A6AEC0] truncate">
                     {prompt}
                   </span>
                   <button
                     type="button"
                     onClick={handleDownload}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-white/10 hover:opacity-90 text-xs text-white font-medium whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#3987FF]/18 border border-[#3987FF]/35 hover:bg-[#3987FF]/28 text-xs text-[#1D4ED8] dark:text-[#F5F7FF] font-medium whitespace-nowrap shrink-0"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>{t.video.download}</span>
@@ -353,8 +349,8 @@ export function VideoStudioView({
                 </div>
               </div>
             ) : (
-              <div className="flex-1 flex flex-col items-center justify-center text-center gap-3 text-slate-500 dark:text-slate-400">
-                <Film className="w-10 h-10 text-slate-300 dark:text-slate-600" />
+              <div className="flex-1 flex flex-col items-center justify-center text-center gap-3 text-slate-500 dark:text-[#A6AEC0]">
+                <Film className="w-10 h-10 text-slate-300 dark:text-[#8BA8E0]/35" />
                 <p className="text-sm max-w-xs">
                   {language === 'sw'
                     ? 'Hakiki ya video itaonekana hapa ikitengenezwa na seva.'
@@ -367,15 +363,17 @@ export function VideoStudioView({
 
         {logs.length > 0 && (
           <div className="space-y-3">
-            <h2 className="font-display text-base font-semibold text-slate-900 dark:text-white">
+            <h2 className="font-display text-base font-semibold text-slate-900 dark:text-[#F5F7FF]">
               {t.video.historyTitle}
             </h2>
-            <div className="divide-y divide-slate-200 dark:divide-white/[0.07] rounded-2xl bg-white dark:bg-[#0E141E] border border-slate-200 dark:border-white/[0.08] shadow-xs">
+            <div className="divide-y divide-slate-200 dark:divide-[#8BA8E0]/[0.1] rounded-2xl bg-white dark:bg-[#151B2B] border border-slate-200 dark:border-[#8BA8E0]/[0.12]">
               {logs.map((log) => (
                 <div key={log.id} className="p-4 flex items-center justify-between gap-4">
                   <div className="min-w-0 space-y-0.5">
-                    <p className="text-sm text-slate-900 dark:text-white truncate">{log.prompt}</p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-sm text-slate-900 dark:text-[#F5F7FF] truncate">
+                      {log.prompt}
+                    </p>
+                    <p className="text-xs text-slate-500 dark:text-[#A6AEC0]">
                       {log.resolution} · {log.aspectRatio} · {log.status} · {log.model}
                     </p>
                   </div>
@@ -383,7 +381,7 @@ export function VideoStudioView({
                     type="button"
                     onClick={() => void handleDeleteLog(log.id)}
                     aria-label="Delete"
-                    className="p-2 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-slate-100 dark:hover:bg-white/5 shrink-0"
+                    className="p-2 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-100 dark:hover:bg-white/5 shrink-0"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>

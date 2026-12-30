@@ -76,13 +76,13 @@ export function SettingsView({
   };
 
   return (
-    <div className="h-full overflow-y-auto px-4 sm:px-8 py-6 sm:py-8 bg-slate-50 dark:bg-[#080C12] transition-colors">
+    <div className="h-full overflow-y-auto px-4 sm:px-8 py-6 sm:py-8 bg-[#F4F6FB] dark:bg-[#101522] transition-colors">
       <div className="max-w-2xl mx-auto space-y-6">
-        <div className="border-b border-slate-200 dark:border-white/[0.08] pb-5">
-          <h1 className="font-display text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white">
+        <div className="border-b border-slate-200 dark:border-[#8BA8E0]/[0.12] pb-5">
+          <h1 className="font-display text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-[#F5F7FF]">
             {t.nav.settings}
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+          <p className="text-sm text-slate-600 dark:text-[#A6AEC0] mt-1">
             {language === 'sw'
               ? 'Dhibiti muonekano, lugha, na akaunti yako ya ALFINIX AI.'
               : 'Manage appearance, language preferences, and your ALFINIX AI account.'}
@@ -90,26 +90,26 @@ export function SettingsView({
         </div>
 
         {/* Appearance & Language */}
-        <div className="rounded-2xl bg-white dark:bg-[#0E141E] border border-slate-200 dark:border-white/[0.08] p-6 space-y-5 shadow-xs">
+        <div className="rounded-2xl bg-white dark:bg-[#151B2B] border border-slate-200 dark:border-[#8BA8E0]/[0.12] p-6 space-y-5 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h2 className="font-display text-sm font-semibold text-slate-900 dark:text-white">
+              <h2 className="font-display text-sm font-semibold text-slate-900 dark:text-[#F5F7FF]">
                 {t.theme.appearance}
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-[#A6AEC0] mt-0.5">
                 {language === 'sw'
                   ? 'Chagua kati ya mandhari ya giza na ya mwanga.'
-                  : 'Switch between dark and light interface themes.'}
+                  : 'Switch between Midnight Navy dark mode and light mode.'}
               </p>
             </div>
-            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#080C12] border border-slate-200 dark:border-white/10">
+            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#101522] border border-slate-200 dark:border-[#8BA8E0]/[0.12]">
               <button
                 type="button"
                 onClick={() => onThemeChange('light')}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
                   theme === 'light'
-                    ? 'bg-white text-teal-700 shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-white text-[#2563EB] shadow-xs'
+                    : 'text-slate-600 dark:text-[#A6AEC0] hover:text-slate-900 dark:hover:text-[#F5F7FF]'
                 }`}
               >
                 <Sun className="w-3.5 h-3.5" />
@@ -118,10 +118,10 @@ export function SettingsView({
               <button
                 type="button"
                 onClick={() => onThemeChange('dark')}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
                   theme === 'dark'
-                    ? 'bg-teal-500/20 text-teal-200'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-[#3987FF]/22 text-[#F5F7FF]'
+                    : 'text-slate-600 dark:text-[#A6AEC0] hover:text-slate-900 dark:hover:text-[#F5F7FF]'
                 }`}
               >
                 <Moon className="w-3.5 h-3.5" />
@@ -130,25 +130,25 @@ export function SettingsView({
             </div>
           </div>
 
-          <div className="border-t border-slate-100 dark:border-white/[0.06] pt-5 flex flex-wrap items-center justify-between gap-4">
+          <div className="border-t border-slate-100 dark:border-[#8BA8E0]/[0.1] pt-5 flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h2 className="font-display text-sm font-semibold text-slate-900 dark:text-white">
+              <h2 className="font-display text-sm font-semibold text-slate-900 dark:text-[#F5F7FF]">
                 {t.theme.language}
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-[#A6AEC0] mt-0.5">
                 {language === 'sw'
                   ? 'Kiingereza na Kiswahili vinasaidiwa kikamilifu.'
                   : 'Full English and Kiswahili support across every tool.'}
               </p>
             </div>
-            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#080C12] border border-slate-200 dark:border-white/10">
+            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#101522] border border-slate-200 dark:border-[#8BA8E0]/[0.12]">
               <button
                 type="button"
                 onClick={() => onLanguageChange('en')}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
                   language === 'en'
-                    ? 'bg-white dark:bg-teal-500/20 text-teal-700 dark:text-teal-200 shadow-xs dark:shadow-none'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-white dark:bg-[#3987FF]/22 text-[#2563EB] dark:text-[#F5F7FF] shadow-xs dark:shadow-none'
+                    : 'text-slate-600 dark:text-[#A6AEC0] hover:text-slate-900 dark:hover:text-[#F5F7FF]'
                 }`}
               >
                 English
@@ -156,10 +156,10 @@ export function SettingsView({
               <button
                 type="button"
                 onClick={() => onLanguageChange('sw')}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
                   language === 'sw'
-                    ? 'bg-white dark:bg-teal-500/20 text-teal-700 dark:text-teal-200 shadow-xs dark:shadow-none'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-white dark:bg-[#3987FF]/22 text-[#2563EB] dark:text-[#F5F7FF] shadow-xs dark:shadow-none'
+                    : 'text-slate-600 dark:text-[#A6AEC0] hover:text-slate-900 dark:hover:text-[#F5F7FF]'
                 }`}
               >
                 Kiswahili
@@ -180,10 +180,10 @@ export function SettingsView({
               ].map((stat) => (
                 <div
                   key={stat.label}
-                  className="rounded-xl bg-white dark:bg-[#0E141E] border border-slate-200 dark:border-white/[0.08] p-4 shadow-xs"
+                  className="rounded-xl bg-white dark:bg-[#151B2B] border border-slate-200 dark:border-[#8BA8E0]/[0.12] p-4"
                 >
-                  <p className="text-xs text-slate-500 dark:text-slate-400">{stat.label}</p>
-                  <p className="mt-1 font-display text-xl font-semibold text-slate-900 dark:text-white tabular-nums">
+                  <p className="text-xs text-slate-500 dark:text-[#A6AEC0]">{stat.label}</p>
+                  <p className="mt-1 font-display text-xl font-semibold text-slate-900 dark:text-[#F5F7FF] tabular-nums">
                     {stat.value}
                   </p>
                 </div>
@@ -192,19 +192,19 @@ export function SettingsView({
 
             <form
               onSubmit={handleSaveProfile}
-              className="rounded-2xl bg-white dark:bg-[#0E141E] border border-slate-200 dark:border-white/[0.08] p-6 space-y-5 shadow-xs"
+              className="rounded-2xl bg-white dark:bg-[#151B2B] border border-slate-200 dark:border-[#8BA8E0]/[0.12] p-6 space-y-5"
             >
               <div>
-                <h2 className="font-display text-sm font-semibold text-slate-900 dark:text-white">
+                <h2 className="font-display text-sm font-semibold text-slate-900 dark:text-[#F5F7FF]">
                   {t.nav.profile}
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                <p className="text-xs text-slate-500 dark:text-[#A6AEC0] mt-0.5">
                   {email || profile.uid}
                 </p>
               </div>
 
               <label className="block space-y-1.5">
-                <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                <span className="text-xs font-medium text-slate-700 dark:text-[#F5F7FF]">
                   {t.auth.displayName}
                 </span>
                 <input
@@ -213,18 +213,18 @@ export function SettingsView({
                   required
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  className="w-full rounded-xl bg-slate-50 dark:bg-[#080C12] border border-slate-300 dark:border-white/10 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:border-teal-500 focus:outline-none"
+                  className="w-full rounded-xl bg-slate-50 dark:bg-[#101522] border border-slate-300 dark:border-[#8BA8E0]/[0.14] px-3.5 py-2.5 text-sm text-slate-900 dark:text-[#F5F7FF] focus:border-[#3987FF] focus:outline-none"
                 />
               </label>
 
               {message && (
-                <div className="flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-300">
+                <div className="flex items-center gap-2 text-xs text-[#20D6C2]">
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
                   <span>{message}</span>
                 </div>
               )}
               {error && (
-                <div className="flex items-center gap-2 text-xs text-rose-600 dark:text-rose-300">
+                <div className="flex items-center gap-2 text-xs text-rose-500 dark:text-rose-300">
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{error}</span>
                 </div>
@@ -234,7 +234,7 @@ export function SettingsView({
                 <button
                   type="submit"
                   disabled={busy}
-                  className="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-semibold text-sm transition-colors disabled:opacity-50"
+                  className="alfinix-send-btn px-5 py-2.5 rounded-xl text-white font-semibold text-sm transition-all disabled:opacity-50"
                 >
                   {busy ? '...' : t.chat.saveTitle}
                 </button>
@@ -242,7 +242,7 @@ export function SettingsView({
                   <button
                     type="button"
                     onClick={() => void handleResetPassword()}
-                    className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-white/12 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5"
+                    className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-[#8BA8E0]/[0.18] text-xs font-medium text-slate-700 dark:text-[#A6AEC0] hover:text-slate-900 dark:hover:text-[#F5F7FF] hover:bg-slate-100 dark:hover:bg-white/5"
                   >
                     {t.auth.forgotPassword}
                   </button>
@@ -259,41 +259,40 @@ export function SettingsView({
             </form>
           </div>
         ) : (
-          <div className="rounded-2xl bg-white dark:bg-[#0E141E] border border-slate-200 dark:border-white/[0.08] p-6 flex flex-wrap items-center justify-between gap-4 shadow-xs">
+          <div className="rounded-2xl bg-white dark:bg-[#151B2B] border border-slate-200 dark:border-[#8BA8E0]/[0.12] p-6 flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-1">
-              <h2 className="font-display text-sm font-semibold text-slate-900 dark:text-white">
+              <h2 className="font-display text-sm font-semibold text-slate-900 dark:text-[#F5F7FF]">
                 {t.auth.signIn}
               </h2>
-              <p className="text-xs text-slate-600 dark:text-slate-400">{t.signInPrompt}</p>
+              <p className="text-xs text-slate-600 dark:text-[#A6AEC0]">{t.signInPrompt}</p>
             </div>
             <button
               type="button"
               onClick={onOpenAuth}
-              className="py-2.5 px-5 rounded-xl bg-gradient-to-r from-teal-600 to-sky-600 text-white text-sm font-semibold hover:opacity-92 transition-opacity"
+              className="alfinix-send-btn py-2.5 px-5 rounded-xl text-white text-sm font-semibold transition-all"
             >
               {t.auth.signIn}
             </button>
           </div>
         )}
 
-        {/* About ALFINIX AI shortcut */}
         <button
           type="button"
           onClick={() => onNavigate('about')}
-          className="w-full text-left rounded-2xl bg-white dark:bg-[#0E141E] border border-slate-200 dark:border-white/[0.08] hover:border-teal-400/60 dark:hover:border-teal-400/40 p-5 flex items-center justify-between gap-3 transition-colors shadow-xs"
+          className="w-full text-left rounded-2xl bg-white dark:bg-[#151B2B] border border-slate-200 dark:border-[#8BA8E0]/[0.12] hover:border-[#3987FF]/50 p-5 flex items-center justify-between gap-3 transition-colors"
         >
           <div className="flex items-center gap-3">
-            <Info className="w-5 h-5 text-teal-600 dark:text-teal-400 shrink-0" />
+            <Info className="w-5 h-5 text-[#20D6C2] shrink-0" />
             <div>
-              <p className="font-display text-sm font-semibold text-slate-900 dark:text-white">
+              <p className="font-display text-sm font-semibold text-slate-900 dark:text-[#F5F7FF]">
                 {t.about.title}
               </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500 dark:text-[#A6AEC0]">
                 {t.foundedBy} · {t.about.createdLabel}
               </p>
             </div>
           </div>
-          <span className="text-xs font-medium text-teal-700 dark:text-teal-300">
+          <span className="text-xs font-medium text-[#3987FF]">
             {language === 'sw' ? 'Fungua' : 'View'}
           </span>
         </button>

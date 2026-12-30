@@ -210,13 +210,13 @@ export function AdminConsoleView({
 
   if (!isAdmin) {
     return (
-      <div className="h-full flex items-center justify-center p-6 bg-slate-50 dark:bg-[#080C12]">
-        <div className="max-w-md w-full rounded-2xl bg-white dark:bg-[#0E141E] border border-rose-300 dark:border-rose-500/25 p-6 text-center space-y-3 shadow-xs">
+      <div className="h-full flex items-center justify-center p-6 bg-[#F4F6FB] dark:bg-[#101522]">
+        <div className="max-w-md w-full rounded-2xl bg-white dark:bg-[#151B2B] border border-rose-300 dark:border-rose-500/25 p-6 text-center space-y-3 shadow-xs">
           <Shield className="w-8 h-8 text-rose-500 dark:text-rose-400 mx-auto" />
-          <h1 className="font-display text-xl font-semibold text-slate-900 dark:text-white">
+          <h1 className="font-display text-xl font-semibold text-slate-900 dark:text-[#F5F7FF]">
             Restricted Access
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400">
+          <p className="text-sm text-slate-600 dark:text-[#A6AEC0]">
             This dashboard is strictly restricted to verified ALFINIX AI founder administration.
             Mentioning the founder name never grants access.
           </p>
@@ -229,38 +229,38 @@ export function AdminConsoleView({
   if (checkingGate || !authStatus?.unlocked || !sessionToken) {
     const needsSetup = authStatus && !authStatus.configured;
     return (
-      <div className="h-full flex items-center justify-center p-6 bg-slate-50 dark:bg-[#080C12]">
-        <div className="max-w-md w-full rounded-3xl bg-white dark:bg-[#0E141E] border border-slate-200 dark:border-white/10 p-7 space-y-5 shadow-sm">
+      <div className="h-full flex items-center justify-center p-6 bg-[#F4F6FB] dark:bg-[#101522]">
+        <div className="max-w-md w-full rounded-3xl bg-white dark:bg-[#151B2B] border border-slate-200 dark:border-[#8BA8E0]/[0.16] p-7 space-y-5 shadow-lg">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-teal-50 dark:bg-teal-500/15 border border-teal-200 dark:border-teal-400/25 flex items-center justify-center shrink-0">
-              <KeyRound className="w-5 h-5 text-teal-600 dark:text-teal-300" />
+            <div className="w-11 h-11 rounded-2xl bg-[#3987FF]/12 border border-[#3987FF]/28 flex items-center justify-center shrink-0">
+              <KeyRound className="w-5 h-5 text-[#3987FF]" />
             </div>
             <div>
-              <h1 className="font-display text-xl font-semibold text-slate-900 dark:text-white">
+              <h1 className="font-display text-xl font-semibold text-slate-900 dark:text-[#F5F7FF]">
                 {needsSetup ? 'Set Private Founder Secret' : 'Founder Verification Required'}
               </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500 dark:text-[#A6AEC0]">
                 ALFINIX AI Owner Administration
               </p>
             </div>
           </div>
 
           {checkingGate ? (
-            <p className="text-sm text-slate-500 dark:text-slate-400 py-4 text-center">
+            <p className="text-sm text-slate-500 dark:text-[#A6AEC0] py-4 text-center">
               Verifying security status...
             </p>
           ) : needsSetup ? (
             <form onSubmit={handleBootstrapSecret} className="space-y-4">
-              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              <p className="text-xs text-slate-600 dark:text-[#A6AEC0] leading-relaxed">
                 No server-side founder authentication secret is configured yet. Create a private
                 secret (8+ characters) now to protect this console, or set{' '}
-                <code className="font-mono text-teal-700 dark:text-teal-300">
+                <code className="font-mono text-[#3987FF] dark:text-[#20D6C2]">
                   FOUNDER_ADMIN_SECRET
                 </code>{' '}
                 in Settings &gt; Secrets. The secret is hashed on the server and never displayed.
               </p>
               <label className="block space-y-1.5">
-                <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                <span className="text-xs font-medium text-slate-700 dark:text-[#D5DCF0]">
                   New Private Founder Secret
                 </span>
                 <input
@@ -270,11 +270,11 @@ export function AdminConsoleView({
                   value={secretInput}
                   onChange={(e) => setSecretInput(e.target.value)}
                   placeholder="Enter strong private secret"
-                  className="w-full rounded-xl bg-slate-50 dark:bg-[#080C12] border border-slate-300 dark:border-white/10 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:border-teal-500 focus:outline-none"
+                  className="w-full rounded-xl bg-slate-50 dark:bg-[#101522] border border-slate-300 dark:border-[#8BA8E0]/[0.16] px-3.5 py-2.5 text-sm text-slate-900 dark:text-[#F5F7FF] focus:border-[#3987FF] focus:outline-none"
                 />
               </label>
               <label className="block space-y-1.5">
-                <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                <span className="text-xs font-medium text-slate-700 dark:text-[#D5DCF0]">
                   Confirm Secret
                 </span>
                 <input
@@ -284,7 +284,7 @@ export function AdminConsoleView({
                   value={confirmSecretInput}
                   onChange={(e) => setConfirmSecretInput(e.target.value)}
                   placeholder="Re-enter private secret"
-                  className="w-full rounded-xl bg-slate-50 dark:bg-[#080C12] border border-slate-300 dark:border-white/10 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:border-teal-500 focus:outline-none"
+                  className="w-full rounded-xl bg-slate-50 dark:bg-[#101522] border border-slate-300 dark:border-[#8BA8E0]/[0.16] px-3.5 py-2.5 text-sm text-slate-900 dark:text-[#F5F7FF] focus:border-[#3987FF] focus:outline-none"
                 />
               </label>
               {error && (
@@ -296,20 +296,20 @@ export function AdminConsoleView({
               <button
                 type="submit"
                 disabled={verifying}
-                className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-teal-600 to-sky-600 text-white font-semibold text-sm hover:opacity-92 disabled:opacity-50"
+                className="w-full py-2.5 px-4 rounded-xl alfinix-send-btn text-white font-semibold text-sm disabled:opacity-50"
               >
                 {verifying ? 'Saving...' : 'Save Secret & Unlock Console'}
               </button>
             </form>
           ) : (
             <form onSubmit={handleUnlock} className="space-y-4">
-              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              <p className="text-xs text-slate-600 dark:text-[#A6AEC0] leading-relaxed">
                 Enter your private founder authentication secret to unlock administrative controls
                 for this session. The session token stays only in memory and clears when you lock or
                 refresh.
               </p>
               <label className="block space-y-1.5">
-                <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                <span className="text-xs font-medium text-slate-700 dark:text-[#D5DCF0]">
                   Private Founder Secret
                 </span>
                 <input
@@ -318,7 +318,7 @@ export function AdminConsoleView({
                   value={secretInput}
                   onChange={(e) => setSecretInput(e.target.value)}
                   placeholder="••••••••••••"
-                  className="w-full rounded-xl bg-slate-50 dark:bg-[#080C12] border border-slate-300 dark:border-white/10 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:border-teal-500 focus:outline-none"
+                  className="w-full rounded-xl bg-slate-50 dark:bg-[#101522] border border-slate-300 dark:border-[#8BA8E0]/[0.16] px-3.5 py-2.5 text-sm text-slate-900 dark:text-[#F5F7FF] focus:border-[#3987FF] focus:outline-none"
                 />
               </label>
               {notice && (
@@ -336,7 +336,7 @@ export function AdminConsoleView({
               <button
                 type="submit"
                 disabled={verifying}
-                className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-teal-600 to-sky-600 text-white font-semibold text-sm hover:opacity-92 disabled:opacity-50"
+                className="w-full py-2.5 px-4 rounded-xl alfinix-send-btn text-white font-semibold text-sm disabled:opacity-50"
               >
                 {verifying ? 'Verifying...' : 'Unlock Admin Console'}
               </button>
@@ -415,14 +415,14 @@ export function AdminConsoleView({
   };
 
   return (
-    <div className="h-full overflow-y-auto px-4 sm:px-8 py-6 sm:py-8 bg-slate-50 dark:bg-[#080C12] transition-colors">
+    <div className="h-full overflow-y-auto px-4 sm:px-8 py-6 sm:py-8 bg-[#F4F6FB] dark:bg-[#101522] transition-colors">
       <div className="max-w-6xl mx-auto space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 dark:border-white/[0.08] pb-5">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 dark:border-[#8BA8E0]/[0.12] pb-5">
           <div>
-            <h1 className="font-display text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white">
+            <h1 className="font-display text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-[#F5F7FF]">
               Admin Console
             </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+            <p className="text-sm text-slate-600 dark:text-[#A6AEC0] mt-1">
               Authorized founder administration for ALFINIX AI users, credits, orders, and settings.
             </p>
           </div>
@@ -431,7 +431,7 @@ export function AdminConsoleView({
               type="button"
               onClick={() => void loadAll(sessionToken)}
               disabled={loading}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-white/12 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-[#8BA8E0]/[0.16] text-xs font-medium text-slate-700 dark:text-[#F5F7FF] hover:bg-slate-100 dark:hover:bg-[#8BA8E0]/[0.08] transition-colors"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
               <span>Refresh</span>
@@ -439,7 +439,7 @@ export function AdminConsoleView({
             <button
               type="button"
               onClick={() => void handleLock()}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-rose-300 dark:border-rose-500/30 text-xs font-medium text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-rose-300 dark:border-rose-500/30 text-xs font-medium text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
             >
               <Lock className="w-3.5 h-3.5" />
               <span>Lock</span>
@@ -447,7 +447,7 @@ export function AdminConsoleView({
           </div>
         </div>
 
-        <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-[#0E141E] border border-slate-200 dark:border-white/[0.08] overflow-x-auto max-w-full">
+        <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-[#151B2B] border border-slate-200 dark:border-[#8BA8E0]/[0.12] overflow-x-auto max-w-full">
           {(['overview', 'users', 'orders', 'settings'] as const).map((t) => (
             <button
               key={t}
@@ -455,8 +455,8 @@ export function AdminConsoleView({
               onClick={() => setTab(t)}
               className={`px-4 py-2 rounded-lg text-xs font-medium capitalize whitespace-nowrap shrink-0 transition-colors ${
                 tab === t
-                  ? 'bg-white dark:bg-teal-500/20 text-teal-700 dark:text-teal-200 shadow-xs dark:shadow-none'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-white dark:bg-[#3987FF]/20 text-[#2563EB] dark:text-[#F5F7FF] shadow-xs dark:shadow-none'
+                  : 'text-slate-600 dark:text-[#A6AEC0] hover:text-slate-900 dark:hover:text-[#F5F7FF]'
               }`}
             >
               {t}
@@ -488,10 +488,10 @@ export function AdminConsoleView({
               ].map((kpi) => (
                 <div
                   key={kpi.label}
-                  className="rounded-2xl bg-white dark:bg-[#0E141E] border border-slate-200 dark:border-white/[0.08] p-5 shadow-xs"
+                  className="rounded-2xl bg-white dark:bg-[#151B2B] border border-slate-200 dark:border-[#8BA8E0]/[0.12] p-5 shadow-xs"
                 >
-                  <p className="text-xs text-slate-500 dark:text-slate-400">{kpi.label}</p>
-                  <p className="mt-2 font-display text-2xl font-semibold text-slate-900 dark:text-white tabular-nums">
+                  <p className="text-xs text-slate-500 dark:text-[#A6AEC0]">{kpi.label}</p>
+                  <p className="mt-2 font-display text-2xl font-semibold text-slate-900 dark:text-[#F5F7FF] tabular-nums">
                     {kpi.value}
                   </p>
                 </div>
@@ -499,41 +499,41 @@ export function AdminConsoleView({
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-              <div className="lg:col-span-7 rounded-2xl bg-white dark:bg-[#0E141E] border border-slate-200 dark:border-white/[0.08] p-5 space-y-4 shadow-xs">
-                <h2 className="font-display text-base font-semibold text-slate-900 dark:text-white">
+              <div className="lg:col-span-7 rounded-2xl bg-white dark:bg-[#151B2B] border border-slate-200 dark:border-[#8BA8E0]/[0.12] p-5 space-y-4 shadow-xs">
+                <h2 className="font-display text-base font-semibold text-slate-900 dark:text-[#F5F7FF]">
                   Plan Distribution
                 </h2>
                 <div className="h-60">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={planCounts}>
-                      <CartesianGrid stroke="rgba(148,163,184,0.2)" vertical={false} />
-                      <XAxis dataKey="name" stroke="#64748B" fontSize={12} />
-                      <YAxis allowDecimals={false} stroke="#64748B" fontSize={12} />
+                      <CartesianGrid stroke="rgba(139,168,224,0.14)" vertical={false} />
+                      <XAxis dataKey="name" stroke="#A6AEC0" fontSize={12} />
+                      <YAxis allowDecimals={false} stroke="#A6AEC0" fontSize={12} />
                       <Tooltip
                         contentStyle={{
-                          background: '#0E141E',
-                          border: '1px solid rgba(255,255,255,0.12)',
+                          background: '#151B2B',
+                          border: '1px solid rgba(139,168,224,0.22)',
                           borderRadius: '10px',
-                          color: '#F1F5F9',
+                          color: '#F5F7FF',
                         }}
                       />
-                      <Bar dataKey="count" fill="#0D9488" radius={[6, 6, 0, 0]} />
+                      <Bar dataKey="count" fill="#3987FF" radius={[6, 6, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
               </div>
 
-              <div className="lg:col-span-5 rounded-2xl bg-white dark:bg-[#0E141E] border border-slate-200 dark:border-white/[0.08] p-5 space-y-3 shadow-xs">
-                <h2 className="font-display text-base font-semibold text-slate-900 dark:text-white">
+              <div className="lg:col-span-5 rounded-2xl bg-white dark:bg-[#151B2B] border border-slate-200 dark:border-[#8BA8E0]/[0.12] p-5 space-y-3 shadow-xs">
+                <h2 className="font-display text-base font-semibold text-slate-900 dark:text-[#F5F7FF]">
                   Service & Runtime Summary
                 </h2>
-                <dl className="divide-y divide-slate-100 dark:divide-white/[0.07] text-xs">
+                <dl className="divide-y divide-slate-100 dark:divide-[#8BA8E0]/[0.08] text-xs">
                   <div className="py-2.5 flex justify-between gap-2">
-                    <dt className="text-slate-500 dark:text-slate-400">AI Service Configured</dt>
+                    <dt className="text-slate-500 dark:text-[#A6AEC0]">AI Service Configured</dt>
                     <dd
                       className={
                         overview?.envStatus.aiConfigured
-                          ? 'text-emerald-700 dark:text-emerald-300 font-medium'
+                          ? 'text-emerald-700 dark:text-[#20D6C2] font-medium'
                           : 'text-amber-700 dark:text-amber-300 font-medium'
                       }
                     >
@@ -541,11 +541,11 @@ export function AdminConsoleView({
                     </dd>
                   </div>
                   <div className="py-2.5 flex justify-between gap-2">
-                    <dt className="text-slate-500 dark:text-slate-400">Founder Secret Active</dt>
+                    <dt className="text-slate-500 dark:text-[#A6AEC0]">Founder Secret Active</dt>
                     <dd
                       className={
                         overview?.envStatus.secretConfigured
-                          ? 'text-emerald-700 dark:text-emerald-300 font-medium'
+                          ? 'text-emerald-700 dark:text-[#20D6C2] font-medium'
                           : 'text-amber-700 dark:text-amber-300 font-medium'
                       }
                     >
@@ -553,13 +553,13 @@ export function AdminConsoleView({
                     </dd>
                   </div>
                   <div className="py-2.5 flex justify-between gap-2">
-                    <dt className="text-slate-500 dark:text-slate-400">
+                    <dt className="text-slate-500 dark:text-[#A6AEC0]">
                       Payment Provider Configured
                     </dt>
                     <dd
                       className={
                         overview?.envStatus.paymentsConfigured
-                          ? 'text-emerald-700 dark:text-emerald-300 font-medium'
+                          ? 'text-emerald-700 dark:text-[#20D6C2] font-medium'
                           : 'text-amber-700 dark:text-amber-300 font-medium'
                       }
                     >
@@ -567,26 +567,26 @@ export function AdminConsoleView({
                     </dd>
                   </div>
                   <div className="py-2.5 flex justify-between gap-2">
-                    <dt className="text-slate-500 dark:text-slate-400">Pending Upgrade Orders</dt>
-                    <dd className="font-mono tabular-nums text-slate-900 dark:text-white">
+                    <dt className="text-slate-500 dark:text-[#A6AEC0]">Pending Upgrade Orders</dt>
+                    <dd className="font-mono tabular-nums text-slate-900 dark:text-[#F5F7FF]">
                       {pendingOrders.length}
                     </dd>
                   </div>
                   <div className="py-2.5 flex justify-between gap-2">
-                    <dt className="text-slate-500 dark:text-slate-400">Session Chat Requests</dt>
-                    <dd className="font-mono tabular-nums text-slate-900 dark:text-white">
+                    <dt className="text-slate-500 dark:text-[#A6AEC0]">Session Chat Requests</dt>
+                    <dd className="font-mono tabular-nums text-slate-900 dark:text-[#F5F7FF]">
                       {overview?.metrics.chatRequests ?? 0}
                     </dd>
                   </div>
                   <div className="py-2.5 flex justify-between gap-2">
-                    <dt className="text-slate-500 dark:text-slate-400">Session Voice Requests</dt>
-                    <dd className="font-mono tabular-nums text-slate-900 dark:text-white">
+                    <dt className="text-slate-500 dark:text-[#A6AEC0]">Session Voice Requests</dt>
+                    <dd className="font-mono tabular-nums text-slate-900 dark:text-[#F5F7FF]">
                       {(overview?.metrics.voiceTranscribeRequests ?? 0) +
                         (overview?.metrics.voiceSpeakRequests ?? 0)}
                     </dd>
                   </div>
                   <div className="py-2.5 flex justify-between gap-2">
-                    <dt className="text-slate-500 dark:text-slate-400">Session Media Errors</dt>
+                    <dt className="text-slate-500 dark:text-[#A6AEC0]">Session Media Errors</dt>
                     <dd className="font-mono tabular-nums text-rose-600 dark:text-rose-300">
                       {overview?.metrics.errors ?? 0}
                     </dd>
@@ -598,9 +598,9 @@ export function AdminConsoleView({
         )}
 
         {tab === 'users' && (
-          <div className="overflow-x-auto rounded-2xl bg-white dark:bg-[#0E141E] border border-slate-200 dark:border-white/[0.08] shadow-xs">
+          <div className="overflow-x-auto rounded-2xl bg-white dark:bg-[#151B2B] border border-slate-200 dark:border-[#8BA8E0]/[0.12] shadow-xs">
             <table className="w-full text-sm">
-              <thead className="text-xs text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-white/[0.08]">
+              <thead className="text-xs text-slate-500 dark:text-[#A6AEC0] border-b border-slate-200 dark:border-[#8BA8E0]/[0.12]">
                 <tr>
                   <th className="text-left px-4 py-3 font-medium">User</th>
                   <th className="text-left px-4 py-3 font-medium">Plan</th>
@@ -610,14 +610,14 @@ export function AdminConsoleView({
                   <th className="text-right px-4 py-3 font-medium">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
+              <tbody className="divide-y divide-slate-100 dark:divide-[#8BA8E0]/[0.08]">
                 {users.map((u) => (
-                  <tr key={u.uid} className="hover:bg-slate-50 dark:hover:bg-white/[0.02]">
+                  <tr key={u.uid} className="hover:bg-slate-50 dark:hover:bg-[#8BA8E0]/[0.04]">
                     <td className="px-4 py-3">
-                      <div className="font-medium text-slate-900 dark:text-white">
+                      <div className="font-medium text-slate-900 dark:text-[#F5F7FF]">
                         {u.displayName}
                       </div>
-                      <div className="text-xs text-slate-500 font-mono truncate max-w-[180px]">
+                      <div className="text-xs text-slate-500 dark:text-[#A6AEC0] font-mono truncate max-w-[180px]">
                         {u.uid}
                       </div>
                     </td>
@@ -625,34 +625,34 @@ export function AdminConsoleView({
                       <select
                         value={u.plan}
                         onChange={(e) => void handleUpdateUserPlan(u.uid, e.target.value as PlanTier)}
-                        className="rounded-lg bg-slate-50 dark:bg-[#080C12] border border-slate-300 dark:border-white/10 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white"
+                        className="rounded-lg bg-slate-50 dark:bg-[#101522] border border-slate-300 dark:border-[#8BA8E0]/[0.16] px-2.5 py-1.5 text-xs text-slate-900 dark:text-[#F5F7FF]"
                       >
                         <option value="free">Free</option>
                         <option value="pro">Pro</option>
                         <option value="premium">Premium</option>
                       </select>
                     </td>
-                    <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">
+                    <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-700 dark:text-[#D5DCF0]">
                       {u.chatCount}
                     </td>
-                    <td className="px-4 py-3 text-right font-mono tabular-nums text-teal-700 dark:text-teal-300">
+                    <td className="px-4 py-3 text-right font-mono tabular-nums text-[#2563EB] dark:text-[#20D6C2]">
                       {u.imageCredits}
                     </td>
-                    <td className="px-4 py-3 text-right font-mono tabular-nums text-amber-700 dark:text-amber-300">
+                    <td className="px-4 py-3 text-right font-mono tabular-nums text-[#6D28D9] dark:text-[#925CFF]">
                       {u.videoCredits}
                     </td>
                     <td className="px-4 py-3 text-right whitespace-nowrap space-x-2">
                       <button
                         type="button"
                         onClick={() => void handleGrantCredits(u, 10, 0)}
-                        className="text-xs font-medium text-teal-700 dark:text-teal-300 hover:underline"
+                        className="text-xs font-medium text-[#2563EB] dark:text-[#20D6C2] hover:underline"
                       >
                         +10 Img
                       </button>
                       <button
                         type="button"
                         onClick={() => void handleGrantCredits(u, 0, 5)}
-                        className="text-xs font-medium text-amber-700 dark:text-amber-300 hover:underline"
+                        className="text-xs font-medium text-[#6D28D9] dark:text-[#925CFF] hover:underline"
                       >
                         +5 Vid
                       </button>
@@ -661,7 +661,7 @@ export function AdminConsoleView({
                 ))}
                 {users.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center text-sm text-slate-500">
+                    <td colSpan={6} className="px-4 py-8 text-center text-sm text-slate-500 dark:text-[#A6AEC0]">
                       No registered users found yet.
                     </td>
                   </tr>
@@ -672,9 +672,9 @@ export function AdminConsoleView({
         )}
 
         {tab === 'orders' && (
-          <div className="overflow-x-auto rounded-2xl bg-white dark:bg-[#0E141E] border border-slate-200 dark:border-white/[0.08] shadow-xs">
+          <div className="overflow-x-auto rounded-2xl bg-white dark:bg-[#151B2B] border border-slate-200 dark:border-[#8BA8E0]/[0.12] shadow-xs">
             <table className="w-full text-sm">
-              <thead className="text-xs text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-white/[0.08]">
+              <thead className="text-xs text-slate-500 dark:text-[#A6AEC0] border-b border-slate-200 dark:border-[#8BA8E0]/[0.12]">
                 <tr>
                   <th className="text-left px-4 py-3 font-medium">Order</th>
                   <th className="text-left px-4 py-3 font-medium">Owner</th>
@@ -684,19 +684,19 @@ export function AdminConsoleView({
                   <th className="text-right px-4 py-3 font-medium">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
+              <tbody className="divide-y divide-slate-100 dark:divide-[#8BA8E0]/[0.08]">
                 {orders.map((ord) => (
                   <tr key={ord.id}>
-                    <td className="px-4 py-3 font-mono text-xs text-slate-500 dark:text-slate-400">
+                    <td className="px-4 py-3 font-mono text-xs text-slate-500 dark:text-[#A6AEC0]">
                       {ord.id.slice(0, 8)}
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs text-slate-700 dark:text-slate-300 truncate max-w-[140px]">
+                    <td className="px-4 py-3 font-mono text-xs text-slate-700 dark:text-[#D5DCF0] truncate max-w-[140px]">
                       {ord.ownerId}
                     </td>
-                    <td className="px-4 py-3 capitalize text-slate-900 dark:text-white">
+                    <td className="px-4 py-3 capitalize text-slate-900 dark:text-[#F5F7FF]">
                       {ord.plan}
                     </td>
-                    <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-900 dark:text-white">
+                    <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-900 dark:text-[#F5F7FF]">
                       ${ord.amountUsd}
                     </td>
                     <td className="px-4 py-3 text-xs text-amber-700 dark:text-amber-300">
@@ -707,7 +707,7 @@ export function AdminConsoleView({
                         <button
                           type="button"
                           onClick={() => void handleOrderStatus(ord.id, 'approved_manual')}
-                          className="text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:underline"
+                          className="text-xs font-medium text-emerald-700 dark:text-[#20D6C2] hover:underline"
                         >
                           Approve
                         </button>
@@ -726,7 +726,7 @@ export function AdminConsoleView({
                 ))}
                 {orders.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center text-sm text-slate-500">
+                    <td colSpan={6} className="px-4 py-8 text-center text-sm text-slate-500 dark:text-[#A6AEC0]">
                       No subscription requests logged yet.
                     </td>
                   </tr>
@@ -737,10 +737,10 @@ export function AdminConsoleView({
         )}
 
         {tab === 'settings' && (
-          <div className="rounded-2xl bg-white dark:bg-[#0E141E] border border-slate-200 dark:border-white/[0.08] p-6 space-y-5 max-w-2xl shadow-xs">
+          <div className="rounded-2xl bg-white dark:bg-[#151B2B] border border-slate-200 dark:border-[#8BA8E0]/[0.12] p-6 space-y-5 max-w-2xl shadow-xs">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <label className="space-y-1.5 text-xs">
-                <span className="font-medium text-slate-700 dark:text-slate-300">
+                <span className="font-medium text-slate-700 dark:text-[#D5DCF0]">
                   Free starter image credits
                 </span>
                 <input
@@ -749,11 +749,11 @@ export function AdminConsoleView({
                   max={10000}
                   value={draft.freeImageCredits}
                   onChange={(e) => setDraft({ ...draft, freeImageCredits: Number(e.target.value) })}
-                  className="w-full rounded-xl bg-slate-50 dark:bg-[#080C12] border border-slate-300 dark:border-white/10 px-3 py-2.5 text-sm text-slate-900 dark:text-white"
+                  className="w-full rounded-xl bg-slate-50 dark:bg-[#101522] border border-slate-300 dark:border-[#8BA8E0]/[0.16] px-3 py-2.5 text-sm text-slate-900 dark:text-[#F5F7FF] focus:border-[#3987FF] focus:outline-none"
                 />
               </label>
               <label className="space-y-1.5 text-xs">
-                <span className="font-medium text-slate-700 dark:text-slate-300">
+                <span className="font-medium text-slate-700 dark:text-[#D5DCF0]">
                   Free starter video credits
                 </span>
                 <input
@@ -762,11 +762,11 @@ export function AdminConsoleView({
                   max={1000}
                   value={draft.freeVideoCredits}
                   onChange={(e) => setDraft({ ...draft, freeVideoCredits: Number(e.target.value) })}
-                  className="w-full rounded-xl bg-slate-50 dark:bg-[#080C12] border border-slate-300 dark:border-white/10 px-3 py-2.5 text-sm text-slate-900 dark:text-white"
+                  className="w-full rounded-xl bg-slate-50 dark:bg-[#101522] border border-slate-300 dark:border-[#8BA8E0]/[0.16] px-3 py-2.5 text-sm text-slate-900 dark:text-[#F5F7FF] focus:border-[#3987FF] focus:outline-none"
                 />
               </label>
               <label className="space-y-1.5 text-xs">
-                <span className="font-medium text-slate-700 dark:text-slate-300">
+                <span className="font-medium text-slate-700 dark:text-[#D5DCF0]">
                   Pro monthly price (USD)
                 </span>
                 <input
@@ -775,11 +775,11 @@ export function AdminConsoleView({
                   max={1000}
                   value={draft.proPriceUsd}
                   onChange={(e) => setDraft({ ...draft, proPriceUsd: Number(e.target.value) })}
-                  className="w-full rounded-xl bg-slate-50 dark:bg-[#080C12] border border-slate-300 dark:border-white/10 px-3 py-2.5 text-sm text-slate-900 dark:text-white"
+                  className="w-full rounded-xl bg-slate-50 dark:bg-[#101522] border border-slate-300 dark:border-[#8BA8E0]/[0.16] px-3 py-2.5 text-sm text-slate-900 dark:text-[#F5F7FF] focus:border-[#3987FF] focus:outline-none"
                 />
               </label>
               <label className="space-y-1.5 text-xs">
-                <span className="font-medium text-slate-700 dark:text-slate-300">
+                <span className="font-medium text-slate-700 dark:text-[#D5DCF0]">
                   Premium monthly price (USD)
                 </span>
                 <input
@@ -788,13 +788,13 @@ export function AdminConsoleView({
                   max={5000}
                   value={draft.premiumPriceUsd}
                   onChange={(e) => setDraft({ ...draft, premiumPriceUsd: Number(e.target.value) })}
-                  className="w-full rounded-xl bg-slate-50 dark:bg-[#080C12] border border-slate-300 dark:border-white/10 px-3 py-2.5 text-sm text-slate-900 dark:text-white"
+                  className="w-full rounded-xl bg-slate-50 dark:bg-[#101522] border border-slate-300 dark:border-[#8BA8E0]/[0.16] px-3 py-2.5 text-sm text-slate-900 dark:text-[#F5F7FF] focus:border-[#3987FF] focus:outline-none"
                 />
               </label>
             </div>
 
             <label className="block space-y-1.5 text-xs">
-              <span className="font-medium text-slate-700 dark:text-slate-300">
+              <span className="font-medium text-slate-700 dark:text-[#D5DCF0]">
                 Announcement banner (English)
               </span>
               <input
@@ -803,12 +803,12 @@ export function AdminConsoleView({
                 value={draft.announcementEn}
                 onChange={(e) => setDraft({ ...draft, announcementEn: e.target.value })}
                 placeholder="Optional site-wide notice"
-                className="w-full rounded-xl bg-slate-50 dark:bg-[#080C12] border border-slate-300 dark:border-white/10 px-3 py-2.5 text-sm text-slate-900 dark:text-white"
+                className="w-full rounded-xl bg-slate-50 dark:bg-[#101522] border border-slate-300 dark:border-[#8BA8E0]/[0.16] px-3 py-2.5 text-sm text-slate-900 dark:text-[#F5F7FF] focus:border-[#3987FF] focus:outline-none"
               />
             </label>
 
             <label className="block space-y-1.5 text-xs">
-              <span className="font-medium text-slate-700 dark:text-slate-300">
+              <span className="font-medium text-slate-700 dark:text-[#D5DCF0]">
                 Tangazo la tovuti (Kiswahili)
               </span>
               <input
@@ -817,16 +817,16 @@ export function AdminConsoleView({
                 value={draft.announcementSw}
                 onChange={(e) => setDraft({ ...draft, announcementSw: e.target.value })}
                 placeholder="Tangazo la hiari"
-                className="w-full rounded-xl bg-slate-50 dark:bg-[#080C12] border border-slate-300 dark:border-white/10 px-3 py-2.5 text-sm text-slate-900 dark:text-white"
+                className="w-full rounded-xl bg-slate-50 dark:bg-[#101522] border border-slate-300 dark:border-[#8BA8E0]/[0.16] px-3 py-2.5 text-sm text-slate-900 dark:text-[#F5F7FF] focus:border-[#3987FF] focus:outline-none"
               />
             </label>
 
-            <label className="inline-flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+            <label className="inline-flex items-center gap-2 text-xs text-slate-700 dark:text-[#D5DCF0] cursor-pointer">
               <input
                 type="checkbox"
                 checked={draft.maintenanceMode}
                 onChange={(e) => setDraft({ ...draft, maintenanceMode: e.target.checked })}
-                className="rounded accent-teal-600"
+                className="rounded accent-[#3987FF]"
               />
               <span>Maintenance mode</span>
             </label>
@@ -835,7 +835,7 @@ export function AdminConsoleView({
               <button
                 type="button"
                 onClick={() => void handleSaveSettings()}
-                className="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-semibold text-sm transition-colors"
+                className="px-5 py-2.5 rounded-xl alfinix-send-btn text-white font-semibold text-sm"
               >
                 Save Platform Settings
               </button>

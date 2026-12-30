@@ -34,7 +34,7 @@ export function VoiceStudioView({ language, userId }: VoiceStudioViewProps) {
   const [voice, setVoice] = useState<VoiceChoice>('Kore');
   const [autoSpeak, setAutoSpeak] = useState(true);
   const [level, setLevel] = useState(0);
-  const [bars, setBars] = useState<number[]>(() => Array(24).fill(0.12));
+  const [bars, setBars] = useState<number[]>(() => Array(28).fill(0.14));
   const [turns, setTurns] = useState<VoiceTurn[]>([]);
   const [liveUserText, setLiveUserText] = useState('');
   const [liveAiText, setLiveAiText] = useState('');
@@ -54,7 +54,7 @@ export function VoiceStudioView({ language, userId }: VoiceStudioViewProps) {
       rafRef.current = null;
     }
     setLevel(0);
-    setBars(Array(24).fill(0.12));
+    setBars(Array(28).fill(0.14));
   };
 
   const cleanupMedia = () => {
@@ -84,18 +84,18 @@ export function VoiceStudioView({ language, userId }: VoiceStudioViewProps) {
       analyser.getByteFrequencyData(freqData);
       let sum = 0;
       const sampled: number[] = [];
-      const bucket = Math.max(1, Math.floor(freqData.length / 24));
-      for (let i = 0; i < 24; i++) {
+      const bucket = Math.max(1, Math.floor(freqData.length / 28));
+      for (let i = 0; i < 28; i++) {
         let local = 0;
         for (let j = 0; j < bucket; j++) {
           local += freqData[i * bucket + j] || 0;
         }
-        const norm = Math.min(1, local / (bucket * 200));
-        sampled.push(Math.max(0.1, norm));
+        const norm = Math.min(1, local / (bucket * 190));
+        sampled.push(Math.max(0.12, norm));
         sum += norm;
       }
       setBars(sampled);
-      setLevel(Math.min(1, sum / 24));
+      setLevel(Math.min(1, sum / 28));
       rafRef.current = requestAnimationFrame(loop);
     };
     rafRef.current = requestAnimationFrame(loop);
@@ -289,53 +289,72 @@ export function VoiceStudioView({ language, userId }: VoiceStudioViewProps) {
             : t.voice.idle;
 
   const orbScale = 1 + level * 0.28;
+  const activeWave = phase === 'listening' || phase === 'speaking';
 
   return (
-    <div className="h-full overflow-y-auto px-4 sm:px-8 py-6 sm:py-8 bg-slate-50 dark:bg-[#080C12] transition-colors">
+    <div className="h-full overflow-y-auto px-4 sm:px-8 py-6 sm:py-8 bg-[#F4F6FB] dark:bg-[#101522] transition-colors">
       <div className="max-w-4xl mx-auto space-y-8">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 dark:border-white/[0.08] pb-5">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 dark:border-[#8BA8E0]/[0.12] pb-5">
           <div className="space-y-1">
-            <h1 className="font-display text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white">
+            <h1 className="font-display text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-[#F5F7FF]">
               {t.voice.title}
             </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-400 max-w-xl">
+            <p className="text-sm text-slate-600 dark:text-[#A6AEC0] max-w-xl">
               {t.voice.subtitle}
             </p>
           </div>
-          <label className="inline-flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 whitespace-nowrap shrink-0 cursor-pointer">
+          <label className="inline-flex items-center gap-2 text-xs text-slate-700 dark:text-[#A6AEC0] whitespace-nowrap shrink-0 cursor-pointer">
             <input
               type="checkbox"
               checked={autoSpeak}
               onChange={(e) => setAutoSpeak(e.target.checked)}
-              className="rounded accent-teal-600"
+              className="rounded accent-[#3987FF]"
             />
             <span>{t.voice.autoSpeak}</span>
           </label>
         </div>
 
-        {/* Synchronized Voice Orb Stage */}
-        <div className="rounded-3xl bg-white dark:bg-[#0E141E] border border-slate-200 dark:border-white/[0.08] p-6 sm:p-10 flex flex-col items-center gap-7 shadow-xs">
-          <div className="relative w-52 h-52 sm:w-64 sm:h-64 flex items-center justify-center">
+        {/* Animated Audio Wave & Harmonic Orb Stage */}
+        <div className="relative rounded-3xl overflow-hidden bg-white dark:bg-[#151B2B]/90 backdrop-blur-xl border border-slate-200 dark:border-[#8BA8E0]/[0.14] p-6 sm:p-10 flex flex-col items-center gap-7 shadow-lg">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none hidden dark:block absolute inset-0 opacity-45"
+            style={{
+              background:
+                'radial-gradient(circle at 50% 34%, rgba(57,135,255,0.22), rgba(146,92,255,0.12) 45%, transparent 72%)',
+            }}
+          />
+
+          <div className="relative w-56 h-56 sm:w-64 sm:h-64 flex items-center justify-center">
+            {activeWave && (
+              <>
+                <div className="alfinix-wave-ring absolute inset-0 rounded-full border border-[#3987FF]/40" />
+                <div
+                  className="alfinix-wave-ring absolute inset-4 rounded-full border border-[#925CFF]/40"
+                  style={{ animationDelay: '0.8s' }}
+                />
+              </>
+            )}
             <div
-              className="alfinix-orbit-ring absolute inset-0 rounded-full opacity-65"
+              className="alfinix-orbit-ring absolute inset-1 rounded-full opacity-75"
               style={{
                 background:
-                  'conic-gradient(from 0deg, rgba(13,148,136,0.5), rgba(2,132,199,0.45), rgba(245,158,11,0.42), rgba(20,184,166,0.45), rgba(13,148,136,0.5))',
+                  'conic-gradient(from 0deg, rgba(57,135,255,0.6), rgba(146,92,255,0.55), rgba(32,214,194,0.55), rgba(57,135,255,0.6))',
                 maskImage: 'radial-gradient(closest-side, transparent 74%, black 76%, black 98%, transparent 100%)',
                 WebkitMaskImage:
                   'radial-gradient(closest-side, transparent 74%, black 76%, black 98%, transparent 100%)',
               }}
             />
             <div
-              className="w-36 h-36 sm:w-44 sm:h-44 rounded-full transition-transform duration-75 flex items-center justify-center border border-slate-300/60 dark:border-white/15 shadow-lg"
+              className="w-36 h-36 sm:w-44 sm:h-44 rounded-full transition-transform duration-75 flex items-center justify-center border border-white/15 shadow-[0_0_48px_rgba(57,135,255,0.3)]"
               style={{
                 transform: `scale(${orbScale})`,
                 background:
                   phase === 'listening'
-                    ? 'radial-gradient(circle at 35% 30%, #2DD4BF, #0D9488 55%, #0B2530 100%)'
+                    ? 'radial-gradient(circle at 35% 30%, #20D6C2, #3987FF 58%, #101522 100%)'
                     : phase === 'speaking'
-                      ? 'radial-gradient(circle at 35% 30%, #38BDF8, #0284C7 55%, #D97706 100%)'
-                      : 'radial-gradient(circle at 35% 30%, #1E293B, #0F172A 68%, #080C12 100%)',
+                      ? 'radial-gradient(circle at 35% 30%, #3987FF, #925CFF 60%, #101522 100%)'
+                      : 'radial-gradient(circle at 35% 30%, #253252, #151B2B 68%, #0E1320 100%)',
               }}
             >
               {phase === 'speaking' ? (
@@ -343,34 +362,37 @@ export function VoiceStudioView({ language, userId }: VoiceStudioViewProps) {
               ) : phase === 'listening' ? (
                 <Mic className="w-10 h-10 text-white" />
               ) : (
-                <MicOff className="w-9 h-9 text-slate-300" />
+                <MicOff className="w-9 h-9 text-[#A6AEC0]" />
               )}
             </div>
           </div>
 
-          <div className="h-12 flex items-center justify-center gap-1.5 w-full max-w-md" aria-hidden="true">
+          {/* Synchronized Electric Blue / Purple / Turquoise Wave Bars */}
+          <div className="relative z-10 h-14 flex items-center justify-center gap-1.5 w-full max-w-md" aria-hidden="true">
             {bars.map((val, idx) => (
               <span
                 key={idx}
                 className="w-1.5 rounded-full transition-transform duration-75 origin-center"
                 style={{
-                  height: '44px',
-                  transform: `scaleY(${Math.max(0.12, val)})`,
+                  height: '48px',
+                  transform: `scaleY(${Math.max(0.14, val)})`,
                   background:
-                    idx % 3 === 0 ? '#14B8A6' : idx % 3 === 1 ? '#0284C7' : '#F59E0B',
+                    idx % 3 === 0 ? '#3987FF' : idx % 3 === 1 ? '#925CFF' : '#20D6C2',
                 }}
               />
             ))}
           </div>
 
-          <p className="text-sm font-medium text-slate-800 dark:text-slate-200">{phaseLabel}</p>
+          <p className="relative z-10 text-sm font-medium text-slate-800 dark:text-[#F5F7FF]">
+            {phaseLabel}
+          </p>
 
-          <div className="flex flex-wrap items-center justify-center gap-3">
+          <div className="relative z-10 flex flex-wrap items-center justify-center gap-3">
             {phase === 'listening' ? (
               <button
                 type="button"
                 onClick={stopRecordingAndSend}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-teal-600 text-white font-semibold text-sm hover:bg-teal-500 transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#20D6C2] text-[#0D1321] font-semibold text-sm hover:brightness-105 transition-all whitespace-nowrap shrink-0 shadow-[0_0_24px_rgba(32,214,194,0.3)]"
               >
                 <Square className="w-4 h-4 fill-current" />
                 <span>{t.voice.stopListening}</span>
@@ -379,7 +401,7 @@ export function VoiceStudioView({ language, userId }: VoiceStudioViewProps) {
               <button
                 type="button"
                 onClick={stopPlayback}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-700 dark:text-rose-200 font-semibold text-sm hover:bg-rose-500/25 transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-rose-500/18 border border-rose-500/40 text-rose-600 dark:text-rose-200 font-semibold text-sm hover:bg-rose-500/28 transition-colors whitespace-nowrap shrink-0"
               >
                 <Square className="w-4 h-4 fill-current" />
                 <span>{t.voice.stopAudio}</span>
@@ -389,7 +411,7 @@ export function VoiceStudioView({ language, userId }: VoiceStudioViewProps) {
                 type="button"
                 onClick={() => void startRecording()}
                 disabled={phase === 'transcribing' || phase === 'thinking'}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-teal-600 via-sky-600 to-teal-600 text-white font-semibold text-sm hover:opacity-92 transition-opacity disabled:opacity-50 whitespace-nowrap shrink-0 shadow-sm"
+                className="alfinix-send-btn inline-flex items-center gap-2 px-7 py-3 rounded-xl text-white font-semibold text-sm transition-all disabled:opacity-50 whitespace-nowrap shrink-0"
               >
                 <Mic className="w-4 h-4" />
                 <span>{t.voice.startListening}</span>
@@ -397,18 +419,18 @@ export function VoiceStudioView({ language, userId }: VoiceStudioViewProps) {
             )}
           </div>
 
-          <div className="w-full max-w-xl pt-4 border-t border-slate-100 dark:border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <span className="text-xs text-slate-500 dark:text-slate-400">{t.voice.voiceLabel}</span>
+          <div className="relative z-10 w-full max-w-xl pt-4 border-t border-slate-100 dark:border-[#8BA8E0]/[0.12] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <span className="text-xs text-slate-500 dark:text-[#A6AEC0]">{t.voice.voiceLabel}</span>
             <div className="flex flex-wrap items-center gap-1.5">
               {VOICES.map((v) => (
                 <button
                   key={v.id}
                   type="button"
                   onClick={() => setVoice(v.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-all whitespace-nowrap shrink-0 ${
                     voice === v.id
-                      ? 'bg-teal-600 text-white border-teal-600 dark:bg-teal-500/20 dark:border-teal-400/45 dark:text-teal-200'
-                      : 'bg-slate-50 dark:bg-[#080C12] border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                      ? 'bg-[#3987FF]/18 border-[#3987FF]/50 text-[#1D4ED8] dark:text-[#F5F7FF]'
+                      : 'bg-slate-50 dark:bg-[#101522] border-slate-200 dark:border-[#8BA8E0]/[0.12] text-slate-600 dark:text-[#A6AEC0] hover:text-slate-900 dark:hover:text-[#F5F7FF]'
                   }`}
                 >
                   {v.label}
@@ -418,7 +440,7 @@ export function VoiceStudioView({ language, userId }: VoiceStudioViewProps) {
           </div>
 
           {error && (
-            <div className="w-full max-w-xl rounded-xl bg-rose-50 dark:bg-rose-950/35 border border-rose-200 dark:border-rose-500/25 p-3.5 flex items-start gap-2.5 text-xs text-rose-700 dark:text-rose-200">
+            <div className="relative z-10 w-full max-w-xl rounded-xl bg-rose-50 dark:bg-rose-950/35 border border-rose-200 dark:border-rose-500/25 p-3.5 flex items-start gap-2.5 text-xs text-rose-700 dark:text-rose-200">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-500 dark:text-rose-400" />
               <span>{error}</span>
             </div>
@@ -427,21 +449,19 @@ export function VoiceStudioView({ language, userId }: VoiceStudioViewProps) {
 
         {(liveUserText || liveAiText) &&
           (phase === 'thinking' || phase === 'speaking' || phase === 'transcribing') && (
-            <div className="rounded-2xl bg-white dark:bg-[#0E141E] border border-slate-200 dark:border-white/[0.08] p-5 space-y-3 shadow-xs">
+            <div className="rounded-2xl bg-white dark:bg-[#151B2B] border border-slate-200 dark:border-[#8BA8E0]/[0.12] p-5 space-y-3">
               {liveUserText && (
                 <div>
-                  <p className="text-xs text-slate-500 mb-1">
+                  <p className="text-xs text-slate-500 dark:text-[#A6AEC0] mb-1">
                     {language === 'sw' ? 'Wewe' : 'You'}
                   </p>
-                  <p className="text-sm text-slate-900 dark:text-white">{liveUserText}</p>
+                  <p className="text-sm text-slate-900 dark:text-[#F5F7FF]">{liveUserText}</p>
                 </div>
               )}
               {liveAiText && (
-                <div className="pt-3 border-t border-slate-100 dark:border-white/[0.08]">
-                  <p className="text-xs font-medium text-teal-700 dark:text-teal-300 mb-1">
-                    ALFINIX AI
-                  </p>
-                  <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                <div className="pt-3 border-t border-slate-100 dark:border-[#8BA8E0]/[0.1]">
+                  <p className="text-xs font-medium text-[#20D6C2] mb-1">ALFINIX AI</p>
+                  <p className="text-sm text-slate-700 dark:text-[#E8ECF8] leading-relaxed">
                     {liveAiText}
                   </p>
                 </div>
@@ -451,26 +471,26 @@ export function VoiceStudioView({ language, userId }: VoiceStudioViewProps) {
 
         {turns.length > 0 && (
           <div className="space-y-3">
-            <h2 className="font-display text-base font-semibold text-slate-900 dark:text-white">
+            <h2 className="font-display text-base font-semibold text-slate-900 dark:text-[#F5F7FF]">
               {language === 'sw' ? 'Mazungumzo ya Sauti' : 'Session Transcript'}
             </h2>
-            <div className="divide-y divide-slate-200 dark:divide-white/[0.07] rounded-2xl bg-white dark:bg-[#0E141E] border border-slate-200 dark:border-white/[0.08] shadow-xs">
+            <div className="divide-y divide-slate-200 dark:divide-[#8BA8E0]/[0.1] rounded-2xl bg-white dark:bg-[#151B2B] border border-slate-200 dark:border-[#8BA8E0]/[0.12]">
               {turns.map((turn) => (
                 <div key={turn.id} className="p-4 sm:p-5 space-y-2.5">
-                  <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
+                  <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-[#A6AEC0]">
                     <span>{language === 'sw' ? 'Swali lako' : 'Prompt'}</span>
                     <span className="font-mono tabular-nums">{turn.timestamp}</span>
                   </div>
-                  <p className="text-sm font-medium text-slate-900 dark:text-white">
+                  <p className="text-sm font-medium text-slate-900 dark:text-[#F5F7FF]">
                     {turn.userText}
                   </p>
-                  <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed pt-1">
+                  <p className="text-sm text-slate-600 dark:text-[#A6AEC0] leading-relaxed pt-1">
                     {turn.aiText}
                   </p>
                   <button
                     type="button"
                     onClick={() => void playSynthesizedReply(turn.aiText)}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-teal-700 dark:text-teal-300 hover:underline pt-1"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#3987FF] hover:text-[#20D6C2] transition-colors pt-1"
                   >
                     <Volume2 className="w-3.5 h-3.5" />
                     <span>{language === 'sw' ? 'Cheza tena' : 'Replay voice'}</span>

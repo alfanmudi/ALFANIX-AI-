@@ -44,7 +44,7 @@ export function PlansBillingView({
       name: 'Free',
       audience: language === 'sw' ? 'Kwa matumizi binafsi ya mwanzo' : 'For getting started',
       price: 0,
-      accent: '#14B8A6',
+      accent: '#20D6C2',
       features:
         language === 'sw'
           ? [
@@ -68,7 +68,7 @@ export function PlansBillingView({
       audience:
         language === 'sw' ? 'Kwa watayarishaji na wataalamu' : 'For creators & professionals',
       price: computePrice(settings.proPriceUsd),
-      accent: '#0284C7',
+      accent: '#3987FF',
       features:
         language === 'sw'
           ? [
@@ -91,7 +91,7 @@ export function PlansBillingView({
       name: 'Premium',
       audience: language === 'sw' ? 'Kwa timu na mahitaji makubwa' : 'For teams & heavy production',
       price: computePrice(settings.premiumPriceUsd),
-      accent: '#F59E0B',
+      accent: '#925CFF',
       features:
         language === 'sw'
           ? [
@@ -141,25 +141,25 @@ export function PlansBillingView({
   };
 
   return (
-    <div className="h-full overflow-y-auto px-4 sm:px-8 py-6 sm:py-8 bg-slate-50 dark:bg-[#080C12] transition-colors">
+    <div className="h-full overflow-y-auto px-4 sm:px-8 py-6 sm:py-8 bg-[#F4F6FB] dark:bg-[#101522] transition-colors">
       <div className="max-w-5xl mx-auto space-y-8">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 dark:border-white/[0.08] pb-5">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 dark:border-[#8BA8E0]/[0.12] pb-5">
           <div className="space-y-1">
-            <h1 className="font-display text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white">
+            <h1 className="font-display text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-[#F5F7FF]">
               {t.plans.title}
             </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-400 max-w-2xl">
+            <p className="text-sm text-slate-600 dark:text-[#A6AEC0] max-w-2xl">
               {t.plans.subtitle}
             </p>
           </div>
-          <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-[#0E141E] border border-slate-200 dark:border-white/[0.08] shrink-0">
+          <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-[#151B2B] border border-slate-200 dark:border-[#8BA8E0]/[0.12] shrink-0">
             <button
               type="button"
               onClick={() => setBillingCycle('monthly')}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
                 billingCycle === 'monthly'
-                  ? 'bg-white dark:bg-teal-500/20 text-teal-700 dark:text-teal-200 shadow-xs dark:shadow-none'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-white dark:bg-[#3987FF]/20 text-[#2563EB] dark:text-[#F5F7FF] shadow-xs dark:shadow-none'
+                  : 'text-slate-600 dark:text-[#A6AEC0] hover:text-slate-900 dark:hover:text-[#F5F7FF]'
               }`}
             >
               {t.plans.monthly}
@@ -169,8 +169,8 @@ export function PlansBillingView({
               onClick={() => setBillingCycle('annual')}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
                 billingCycle === 'annual'
-                  ? 'bg-white dark:bg-teal-500/20 text-teal-700 dark:text-teal-200 shadow-xs dark:shadow-none'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-white dark:bg-[#3987FF]/20 text-[#2563EB] dark:text-[#F5F7FF] shadow-xs dark:shadow-none'
+                  : 'text-slate-600 dark:text-[#A6AEC0] hover:text-slate-900 dark:hover:text-[#F5F7FF]'
               }`}
             >
               {t.plans.annual}
@@ -178,13 +178,13 @@ export function PlansBillingView({
           </div>
         </div>
 
-        <div className="rounded-2xl bg-amber-50/80 dark:bg-[#0E141E] border border-amber-200/80 dark:border-amber-500/25 p-4 flex items-start gap-3 text-xs leading-relaxed">
-          <Info className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+        <div className="rounded-2xl bg-amber-50/80 dark:bg-[#151B2B] border border-amber-200/80 dark:border-amber-400/25 p-4 flex items-start gap-3 text-xs leading-relaxed">
+          <Info className="w-4 h-4 text-amber-600 dark:text-amber-300 shrink-0 mt-0.5" />
           <div className="space-y-1">
             <p className="font-semibold text-amber-800 dark:text-amber-200">
               {t.plans.paymentBannerTitle}
             </p>
-            <p className="text-slate-700 dark:text-slate-300">{t.plans.paymentBannerBody}</p>
+            <p className="text-slate-700 dark:text-[#A6AEC0]">{t.plans.paymentBannerBody}</p>
           </div>
         </div>
 
@@ -201,16 +201,16 @@ export function PlansBillingView({
             return (
               <div
                 key={plan.id}
-                className={`rounded-2xl p-6 flex flex-col justify-between gap-6 border shadow-xs ${
+                className={`rounded-2xl p-6 flex flex-col justify-between gap-6 border shadow-xs transition-colors ${
                   plan.id === 'pro'
-                    ? 'bg-white dark:bg-[#101826] border-teal-500/60 dark:border-teal-400/40 ring-1 ring-teal-500/15'
-                    : 'bg-white dark:bg-[#0E141E] border-slate-200 dark:border-white/[0.08]'
+                    ? 'bg-white dark:bg-[#182034] border-[#3987FF]/55 ring-1 ring-[#3987FF]/20'
+                    : 'bg-white dark:bg-[#151B2B] border-slate-200 dark:border-[#8BA8E0]/[0.12]'
                 }`}
               >
                 <div className="space-y-5">
                   <div className="space-y-1">
                     <div className="flex items-center justify-between gap-2">
-                      <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-white">
+                      <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-[#F5F7FF]">
                         {plan.name}
                       </h2>
                       <span
@@ -219,20 +219,23 @@ export function PlansBillingView({
                         aria-hidden="true"
                       />
                     </div>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">{plan.audience}</p>
+                    <p className="text-xs text-slate-500 dark:text-[#A6AEC0]">{plan.audience}</p>
                   </div>
 
                   <div className="flex items-baseline gap-1">
-                    <span className="font-display text-4xl font-semibold text-slate-900 dark:text-white tabular-nums">
+                    <span className="font-display text-4xl font-semibold text-slate-900 dark:text-[#F5F7FF] tabular-nums">
                       ${plan.price}
                     </span>
-                    <span className="text-xs text-slate-500 dark:text-slate-400">/ month</span>
+                    <span className="text-xs text-slate-500 dark:text-[#A6AEC0]">/ month</span>
                   </div>
 
-                  <ul className="space-y-2.5 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
+                  <ul className="space-y-2.5 text-xs sm:text-sm text-slate-700 dark:text-[#D5DCF0]">
                     {plan.features.map((feat) => (
                       <li key={feat} className="flex items-start gap-2.5">
-                        <Check className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0 mt-0.5" />
+                        <Check
+                          className="w-4 h-4 shrink-0 mt-0.5"
+                          style={{ color: plan.accent }}
+                        />
                         <span>{feat}</span>
                       </li>
                     ))}
@@ -240,11 +243,11 @@ export function PlansBillingView({
                 </div>
 
                 {isCurrent ? (
-                  <div className="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-white/[0.06] text-center text-xs font-medium text-slate-700 dark:text-slate-200">
+                  <div className="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-[#8BA8E0]/[0.08] text-center text-xs font-medium text-slate-700 dark:text-[#F5F7FF]">
                     {t.plans.currentPlan}
                   </div>
                 ) : plan.id === 'free' ? (
-                  <div className="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-white/[0.04] text-center text-xs text-slate-500 dark:text-slate-400">
+                  <div className="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-[#8BA8E0]/[0.05] text-center text-xs text-slate-500 dark:text-[#A6AEC0]">
                     {t.plans.freeIncluded}
                   </div>
                 ) : (
@@ -254,8 +257,8 @@ export function PlansBillingView({
                     onClick={() => void handleRequestPlan(plan.id as 'pro' | 'premium', plan.price)}
                     className={`w-full py-2.5 px-4 rounded-xl text-sm font-semibold transition-all disabled:opacity-50 ${
                       plan.id === 'pro'
-                        ? 'bg-gradient-to-r from-teal-600 to-sky-600 text-white hover:opacity-92'
-                        : 'bg-slate-900 dark:bg-white/10 text-white hover:opacity-90'
+                        ? 'alfinix-send-btn text-white'
+                        : 'bg-[#925CFF]/15 dark:bg-[#925CFF]/22 border border-[#925CFF]/35 text-[#6D28D9] dark:text-[#F5F7FF] hover:bg-[#925CFF]/25 dark:hover:bg-[#925CFF]/32'
                     }`}
                   >
                     {busyPlan === plan.id ? '...' : t.plans.requestUpgrade}
@@ -268,12 +271,12 @@ export function PlansBillingView({
 
         {orders.length > 0 && (
           <div className="space-y-3">
-            <h2 className="font-display text-base font-semibold text-slate-900 dark:text-white">
+            <h2 className="font-display text-base font-semibold text-slate-900 dark:text-[#F5F7FF]">
               {language === 'sw' ? 'Maombi Yako ya Kuboresha' : 'Your Upgrade Requests'}
             </h2>
-            <div className="overflow-x-auto rounded-2xl bg-white dark:bg-[#0E141E] border border-slate-200 dark:border-white/[0.08] shadow-xs">
+            <div className="overflow-x-auto rounded-2xl bg-white dark:bg-[#151B2B] border border-slate-200 dark:border-[#8BA8E0]/[0.12] shadow-xs">
               <table className="w-full text-sm">
-                <thead className="text-xs text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-white/[0.08]">
+                <thead className="text-xs text-slate-500 dark:text-[#A6AEC0] border-b border-slate-200 dark:border-[#8BA8E0]/[0.12]">
                   <tr>
                     <th className="text-left px-4 py-3 font-medium">Plan</th>
                     <th className="text-left px-4 py-3 font-medium">Billing</th>
@@ -281,16 +284,16 @@ export function PlansBillingView({
                     <th className="text-left px-4 py-3 font-medium">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
+                <tbody className="divide-y divide-slate-100 dark:divide-[#8BA8E0]/[0.08]">
                   {orders.map((ord) => (
                     <tr key={ord.id}>
-                      <td className="px-4 py-3 capitalize text-slate-900 dark:text-white">
+                      <td className="px-4 py-3 capitalize text-slate-900 dark:text-[#F5F7FF]">
                         {ord.plan}
                       </td>
-                      <td className="px-4 py-3 capitalize text-slate-600 dark:text-slate-300">
+                      <td className="px-4 py-3 capitalize text-slate-600 dark:text-[#A6AEC0]">
                         {ord.billingCycle}
                       </td>
-                      <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-900 dark:text-slate-200">
+                      <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-900 dark:text-[#F5F7FF]">
                         ${ord.amountUsd}
                       </td>
                       <td className="px-4 py-3 text-xs text-amber-700 dark:text-amber-300">

@@ -27,10 +27,10 @@ export class ErrorBoundary extends Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-slate-50 dark:bg-[#080C12] text-slate-900 dark:text-slate-100 flex items-center justify-center p-6">
-          <div className="max-w-md w-full rounded-2xl bg-white dark:bg-[#0D131D] border border-slate-200 dark:border-white/10 p-6 space-y-4 shadow-sm">
+        <div className="min-h-screen bg-[#F4F6FB] dark:bg-[#101522] text-slate-900 dark:text-[#F5F7FF] flex items-center justify-center p-6">
+          <div className="max-w-md w-full rounded-2xl bg-white dark:bg-[#151B2B] border border-slate-200 dark:border-[#8BA8E0]/15 p-6 space-y-4 shadow-lg">
             <h1 className="font-display text-xl font-semibold">Something went wrong</h1>
-            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            <p className="text-sm text-slate-600 dark:text-[#A6AEC0] leading-relaxed">
               ALFINIX AI encountered an unexpected issue while rendering this view. Reloading the workspace usually resolves it.
             </p>
             {this.state.errorMessage && (
@@ -41,7 +41,7 @@ export class ErrorBoundary extends Component<Props, State> {
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-teal-600 dark:bg-teal-500 text-white dark:text-slate-950 font-medium text-sm hover:opacity-90 transition-opacity"
+              className="alfinix-send-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-white font-medium text-sm transition-all"
             >
               <RefreshCw className="w-4 h-4" />
               Reload workspace

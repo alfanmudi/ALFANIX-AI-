@@ -99,31 +99,31 @@ export function AuthModal({ open, onClose, language }: AuthModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 dark:bg-black/70 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0A0E18]/65 backdrop-blur-md p-4"
       role="dialog"
       aria-modal="true"
       aria-label={mode === 'signup' ? t.auth.createAccount : t.auth.signIn}
     >
-      <div className="w-full max-w-md rounded-3xl bg-white dark:bg-[#0E141E] border border-slate-200 dark:border-white/10 p-6 sm:p-7 relative shadow-xl">
+      <div className="w-full max-w-md rounded-3xl bg-white dark:bg-[#151B2B] border border-slate-200 dark:border-[#8BA8E0]/[0.16] p-6 sm:p-7 relative shadow-2xl">
         <button
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="absolute top-4 right-4 p-2 rounded-lg text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition-colors"
+          className="absolute top-4 right-4 p-2 rounded-lg text-slate-400 dark:text-[#A6AEC0] hover:text-slate-900 dark:hover:text-[#F5F7FF] hover:bg-slate-100 dark:hover:bg-[#8BA8E0]/[0.08] transition-colors"
         >
           <X className="w-4 h-4" />
         </button>
 
         <div className="mb-6">
           <AlfanixLogo size={36} showWordmark />
-          <h2 className="mt-4 font-display text-2xl font-semibold text-slate-900 dark:text-white">
+          <h2 className="mt-4 font-display text-2xl font-semibold text-slate-900 dark:text-[#F5F7FF]">
             {mode === 'signin'
               ? t.auth.signIn
               : mode === 'signup'
                 ? t.auth.createAccount
                 : t.auth.forgotPassword}
           </h2>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{t.tagline}</p>
+          <p className="mt-1 text-sm text-slate-600 dark:text-[#A6AEC0]">{t.tagline}</p>
         </div>
 
         <button
@@ -153,20 +153,20 @@ export function AuthModal({ open, onClose, language }: AuthModalProps) {
           <span>{t.auth.continueGoogle}</span>
         </button>
 
-        <div className="my-5 flex items-center gap-3 text-xs text-slate-400 dark:text-slate-500">
-          <div className="h-px flex-1 bg-slate-200 dark:bg-white/10" />
+        <div className="my-5 flex items-center gap-3 text-xs text-slate-400 dark:text-[#A6AEC0]/70">
+          <div className="h-px flex-1 bg-slate-200 dark:bg-[#8BA8E0]/[0.14]" />
           <span>{t.auth.orDivider}</span>
-          <div className="h-px flex-1 bg-slate-200 dark:bg-white/10" />
+          <div className="h-px flex-1 bg-slate-200 dark:bg-[#8BA8E0]/[0.14]" />
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3.5">
           {mode === 'signup' && (
             <label className="block">
-              <span className="text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5 block">
+              <span className="text-xs font-medium text-slate-700 dark:text-[#D5DCF0] mb-1.5 block">
                 {t.auth.displayName}
               </span>
               <div className="relative">
-                <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <User className="w-4 h-4 text-slate-400 dark:text-[#A6AEC0] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   required
@@ -174,36 +174,36 @@ export function AuthModal({ open, onClose, language }: AuthModalProps) {
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
                   placeholder="Your name"
-                  className="w-full rounded-xl bg-slate-50 dark:bg-[#080C12] border border-slate-300 dark:border-white/10 pl-9 pr-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-teal-500 focus:outline-none"
+                  className="w-full rounded-xl bg-slate-50 dark:bg-[#101522] border border-slate-300 dark:border-[#8BA8E0]/[0.16] pl-9 pr-3.5 py-2.5 text-sm text-slate-900 dark:text-[#F5F7FF] placeholder:text-slate-400 dark:placeholder:text-[#A6AEC0]/60 focus:border-[#3987FF] focus:outline-none"
                 />
               </div>
             </label>
           )}
 
           <label className="block">
-            <span className="text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5 block">
+            <span className="text-xs font-medium text-slate-700 dark:text-[#D5DCF0] mb-1.5 block">
               {t.auth.email}
             </span>
             <div className="relative">
-              <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Mail className="w-4 h-4 text-slate-400 dark:text-[#A6AEC0] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full rounded-xl bg-slate-50 dark:bg-[#080C12] border border-slate-300 dark:border-white/10 pl-9 pr-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-teal-500 focus:outline-none"
+                className="w-full rounded-xl bg-slate-50 dark:bg-[#101522] border border-slate-300 dark:border-[#8BA8E0]/[0.16] pl-9 pr-3.5 py-2.5 text-sm text-slate-900 dark:text-[#F5F7FF] placeholder:text-slate-400 dark:placeholder:text-[#A6AEC0]/60 focus:border-[#3987FF] focus:outline-none"
               />
             </div>
           </label>
 
           {mode !== 'reset' && (
             <label className="block">
-              <span className="text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5 block">
+              <span className="text-xs font-medium text-slate-700 dark:text-[#D5DCF0] mb-1.5 block">
                 {t.auth.password}
               </span>
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Lock className="w-4 h-4 text-slate-400 dark:text-[#A6AEC0] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="password"
                   required
@@ -211,7 +211,7 @@ export function AuthModal({ open, onClose, language }: AuthModalProps) {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full rounded-xl bg-slate-50 dark:bg-[#080C12] border border-slate-300 dark:border-white/10 pl-9 pr-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-teal-500 focus:outline-none"
+                  className="w-full rounded-xl bg-slate-50 dark:bg-[#101522] border border-slate-300 dark:border-[#8BA8E0]/[0.16] pl-9 pr-3.5 py-2.5 text-sm text-slate-900 dark:text-[#F5F7FF] placeholder:text-slate-400 dark:placeholder:text-[#A6AEC0]/60 focus:border-[#3987FF] focus:outline-none"
                 />
               </div>
             </label>
@@ -234,7 +234,7 @@ export function AuthModal({ open, onClose, language }: AuthModalProps) {
           <button
             type="submit"
             disabled={busy}
-            className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-teal-600 via-sky-600 to-teal-600 text-white font-semibold text-sm hover:opacity-92 transition-opacity disabled:opacity-60"
+            className="w-full py-2.5 px-4 rounded-xl alfinix-send-btn text-white font-semibold text-sm disabled:opacity-60"
           >
             {busy
               ? '...'
@@ -246,7 +246,7 @@ export function AuthModal({ open, onClose, language }: AuthModalProps) {
           </button>
         </form>
 
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-[#A6AEC0]">
           {mode === 'signin' ? (
             <>
               <button
@@ -256,7 +256,7 @@ export function AuthModal({ open, onClose, language }: AuthModalProps) {
                   setError('');
                   setInfo('');
                 }}
-                className="hover:text-teal-700 dark:hover:text-teal-300 transition-colors"
+                className="hover:text-[#3987FF] dark:hover:text-[#20D6C2] transition-colors"
               >
                 {t.auth.switchToSignUp}
               </button>
@@ -267,7 +267,7 @@ export function AuthModal({ open, onClose, language }: AuthModalProps) {
                   setError('');
                   setInfo('');
                 }}
-                className="hover:text-teal-700 dark:hover:text-teal-300 transition-colors"
+                className="hover:text-[#3987FF] dark:hover:text-[#20D6C2] transition-colors"
               >
                 {t.auth.forgotPassword}
               </button>
@@ -280,7 +280,7 @@ export function AuthModal({ open, onClose, language }: AuthModalProps) {
                 setError('');
                 setInfo('');
               }}
-              className="hover:text-teal-700 dark:hover:text-teal-300 transition-colors"
+              className="hover:text-[#3987FF] dark:hover:text-[#20D6C2] transition-colors"
             >
               {t.auth.switchToSignIn}
             </button>

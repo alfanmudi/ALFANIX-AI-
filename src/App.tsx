@@ -10,6 +10,8 @@ import {
   Menu,
   Mic,
   Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
   Pencil,
   Search,
   Settings,
@@ -82,6 +84,7 @@ export default function App() {
   const [view, setView] = useState<AppView>('chat');
   const [toolMode, setToolMode] = useState<ToolMode>('general');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [settings, setSettings] = useState<PlatformSettings>(DEFAULT_PLATFORM_SETTINGS);
   const [keyConfigured, setKeyConfigured] = useState<boolean | null>(null);
@@ -101,7 +104,7 @@ export default function App() {
     document.documentElement.classList.toggle('dark', theme === 'dark');
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', theme === 'dark' ? '#0B0F17' : '#FFFFFF');
+      meta.setAttribute('content', theme === 'dark' ? '#101522' : '#F4F6FB');
     }
     try {
       localStorage.setItem('alfinix_theme', theme);
@@ -243,11 +246,11 @@ export default function App() {
     return chats.filter((c) => c.title.toLowerCase().includes(q));
   }, [chats, chatSearch]);
 
-  const primaryLinks: Array<{ id: AppView; label: string; icon: typeof Compass }> = [
-    { id: 'tools', label: t.nav.tools, icon: Compass },
-    { id: 'voice', label: t.nav.voice, icon: Mic },
-    { id: 'images', label: t.nav.images, icon: ImageIcon },
-    { id: 'video', label: t.nav.video, icon: Film },
+  const primaryLinks: Array<{ id: AppView; label: string; icon: typeof Compass; color: string }> = [
+    { id: 'tools', label: t.nav.tools, icon: Compass, color: 'text-[#3987FF]' },
+    { id: 'images', label: t.nav.images, icon: ImageIcon, color: 'text-[#925CFF]' },
+    { id: 'video', label: t.nav.video, icon: Film, color: 'text-[#20D6C2]' },
+    { id: 'voice', label: t.nav.voice, icon: Mic, color: 'text-[#3987FF]' },
   ];
 
   const utilityLinks: Array<{ id: AppView; label: string; icon: typeof Settings }> = [
@@ -270,271 +273,272 @@ export default function App() {
   const announcement = language === 'sw' ? settings.announcementSw : settings.announcementEn;
 
   return (
-    <div className="h-[100dvh] w-full flex bg-white dark:bg-[#0B0F17] text-slate-900 dark:text-slate-100 overflow-hidden transition-colors">
+    <div className="h-[100dvh] w-full flex bg-[#F4F6FB] dark:bg-[#101522] text-slate-900 dark:text-[#F5F7FF] overflow-hidden transition-colors duration-200">
       {/* Mobile Sidebar Backdrop */}
       {sidebarOpen && (
         <button
           type="button"
           aria-label="Close menu"
           onClick={() => setSidebarOpen(false)}
-          className="fixed inset-0 z-30 bg-slate-900/45 dark:bg-black/65 backdrop-blur-[2px] lg:hidden"
+          className="fixed inset-0 z-30 bg-[#0A0E18]/65 backdrop-blur-[2px] lg:hidden"
         />
       )}
 
-      {/* ChatGPT-style Clean Left Sidebar */}
+      {/* Collapsible Left Sidebar (#151B2B Charcoal Navy) */}
       <aside
-        className={`fixed lg:static inset-y-0 left-0 z-40 w-[260px] shrink-0 bg-slate-50 dark:bg-[#080C12] border-r border-slate-200/70 dark:border-white/[0.06] flex flex-col transition-transform duration-200 ${
-          sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
-        }`}
+        className={`fixed lg:static inset-y-0 left-0 z-40 shrink-0 bg-white dark:bg-[#151B2B] border-r border-slate-200/80 dark:border-[#8BA8E0]/[0.12] flex flex-col transition-all duration-200 ease-out overflow-hidden ${
+          sidebarOpen ? 'translate-x-0 w-[264px]' : '-translate-x-full lg:translate-x-0'
+        } ${sidebarCollapsed ? 'lg:w-0 lg:border-r-0 lg:pointer-events-none' : 'lg:w-[264px]'}`}
       >
-        {/* Top Row: Brand + New Chat Icon */}
-        <div className="h-14 px-3 flex items-center justify-between shrink-0">
-          <button
-            type="button"
-            onClick={handleNewChat}
-            className="flex items-center px-1.5 py-1 rounded-lg hover:bg-slate-200/60 dark:hover:bg-white/[0.06] transition-colors"
-          >
-            <AlfanixLogo size={26} showWordmark />
-          </button>
-          <div className="flex items-center gap-0.5">
+        <div className="w-[264px] h-full flex flex-col">
+          {/* Top Brand + Collapse Row */}
+          <div className="h-14 px-3.5 flex items-center justify-between shrink-0">
             <button
               type="button"
               onClick={handleNewChat}
-              title={t.newChat}
-              aria-label={t.newChat}
-              className="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-white/[0.07] transition-colors"
+              className="flex items-center px-1.5 py-1 rounded-xl hover:bg-slate-100 dark:hover:bg-white/[0.05] transition-colors"
             >
-              <SquarePen className="w-[18px] h-[18px]" />
+              <AlfanixLogo size={27} showWordmark />
             </button>
+            <div className="flex items-center gap-0.5">
+              <button
+                type="button"
+                onClick={() => setSidebarCollapsed(true)}
+                title={language === 'sw' ? 'Funga menyu' : 'Collapse sidebar'}
+                aria-label="Collapse sidebar"
+                className="hidden lg:flex p-2 rounded-lg text-slate-500 dark:text-[#A6AEC0] hover:text-slate-900 dark:hover:text-[#F5F7FF] hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors"
+              >
+                <PanelLeftClose className="w-[18px] h-[18px]" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setSidebarOpen(false)}
+                aria-label="Close sidebar"
+                className="p-2 rounded-lg text-slate-500 dark:text-[#A6AEC0] hover:text-slate-900 dark:hover:text-[#F5F7FF] lg:hidden"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Primary New Chat CTA */}
+          <div className="px-3 pb-2 shrink-0">
             <button
               type="button"
-              onClick={() => setSidebarOpen(false)}
-              aria-label="Close sidebar"
-              className="p-2 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white lg:hidden"
+              onClick={handleNewChat}
+              className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-[#3987FF]/12 to-[#925CFF]/12 dark:from-[#3987FF]/18 dark:to-[#925CFF]/18 hover:from-[#3987FF]/22 hover:to-[#925CFF]/24 border border-[#3987FF]/25 dark:border-[#3987FF]/30 text-sm font-medium text-slate-900 dark:text-[#F5F7FF] transition-all"
             >
-              <X className="w-4 h-4" />
+              <SquarePen className="w-4 h-4 text-[#3987FF] shrink-0" />
+              <span>{t.newChat}</span>
             </button>
           </div>
-        </div>
 
-        {/* Primary New Chat + Explore / Studio Links */}
-        <div className="px-2 space-y-0.5 shrink-0">
-          <button
-            type="button"
-            onClick={handleNewChat}
-            className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[0.875rem] transition-colors ${
-              view === 'chat' && !activeChat
-                ? 'bg-teal-500/12 dark:bg-teal-500/15 text-teal-800 dark:text-teal-200 font-medium'
-                : 'text-slate-700 dark:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-white/[0.06]'
-            }`}
-          >
-            <SquarePen className="w-4 h-4 shrink-0 text-teal-600 dark:text-teal-400" />
-            <span>{t.newChat}</span>
-          </button>
+          {/* Explore AI, Images, Videos, Voice Links */}
+          <nav className="px-2.5 space-y-0.5 shrink-0" aria-label="Workspace navigation">
+            {primaryLinks.map((item) => {
+              const Icon = item.icon;
+              const active = view === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setView(item.id);
+                    setSidebarOpen(false);
+                  }}
+                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[0.875rem] transition-all ${
+                    active
+                      ? 'bg-slate-100 dark:bg-white/[0.08] text-slate-950 dark:text-[#F5F7FF] font-medium border border-slate-200/70 dark:border-[#8BA8E0]/15'
+                      : 'text-slate-600 dark:text-[#A6AEC0] hover:text-slate-950 dark:hover:text-[#F5F7FF] hover:bg-slate-100/80 dark:hover:bg-white/[0.045] border border-transparent'
+                  }`}
+                >
+                  <Icon className={`w-4 h-4 shrink-0 ${active ? item.color : ''}`} />
+                  <span className="truncate whitespace-nowrap">{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
 
-          {primaryLinks.map((item) => {
-            const Icon = item.icon;
-            const active = view === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  setView(item.id);
-                  setSidebarOpen(false);
-                }}
-                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[0.875rem] transition-colors ${
-                  active
-                    ? 'bg-slate-200/80 dark:bg-white/[0.09] text-slate-950 dark:text-white font-medium'
-                    : 'text-slate-700 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/[0.06]'
-                }`}
-              >
-                <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-teal-600 dark:text-teal-400' : 'text-slate-500 dark:text-slate-400'}`} />
-                <span className="truncate whitespace-nowrap">{item.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Scrollable Chat History */}
-        <div className="mt-4 flex-1 flex flex-col min-h-0 px-2">
-          <div className="px-2 mb-1.5 flex items-center justify-between">
-            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-500">
-              {language === 'sw' ? 'Historia' : 'Chats'}
-            </span>
-          </div>
-
-          {chats.length > 4 && (
-            <div className="relative mb-2 px-0.5 shrink-0">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={chatSearch}
-                onChange={(e) => setChatSearch(e.target.value)}
-                placeholder={t.searchChats}
-                className="w-full rounded-lg bg-white dark:bg-[#0F1520] border border-slate-200 dark:border-white/[0.08] pl-8 pr-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-teal-500/60 focus:outline-none"
-              />
+          {/* Scrollable Chat History */}
+          <div className="mt-4 pt-3 border-t border-slate-200/70 dark:border-[#8BA8E0]/[0.1] flex-1 flex flex-col min-h-0 px-2.5">
+            <div className="px-2 mb-1.5 flex items-center justify-between">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400 dark:text-[#A6AEC0]/70">
+                {language === 'sw' ? 'Historia' : 'Chat History'}
+              </span>
             </div>
-          )}
 
-          <div className="flex-1 overflow-y-auto space-y-0.5 pb-2">
-            {!firebaseUser ? (
-              <p className="px-2.5 py-2 text-xs text-slate-500 dark:text-slate-500 leading-relaxed">
-                {t.signInPrompt}
-              </p>
-            ) : filteredChats.length === 0 ? (
-              <p className="px-2.5 py-2 text-xs text-slate-500 dark:text-slate-500">
-                {t.noChats}
-              </p>
-            ) : (
-              filteredChats.map((chat) => {
-                const isActive = view === 'chat' && activeChat?.id === chat.id;
-                const isEditing = editingChatId === chat.id;
-                return (
-                  <div
-                    key={chat.id}
-                    className={`group flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[0.84rem] transition-colors ${
-                      isActive
-                        ? 'bg-slate-200/80 dark:bg-white/[0.09] text-slate-950 dark:text-white font-medium'
-                        : 'text-slate-700 dark:text-slate-300 hover:bg-slate-200/50 dark:hover:bg-white/[0.05]'
-                    }`}
-                  >
-                    {isEditing ? (
-                      <div className="flex items-center gap-1 flex-1 min-w-0">
-                        <input
-                          type="text"
-                          value={editingTitle}
-                          onChange={(e) => setEditingTitle(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') void handleSaveRename(chat.id);
-                            if (e.key === 'Escape') setEditingChatId(null);
-                          }}
-                          autoFocus
-                          maxLength={120}
-                          className="flex-1 min-w-0 bg-white dark:bg-[#0B0F17] border border-teal-500/60 rounded px-1.5 py-0.5 text-xs text-slate-900 dark:text-white focus:outline-none"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => void handleSaveRename(chat.id)}
-                          aria-label={t.chat.saveTitle}
-                          className="p-0.5 text-teal-600 dark:text-teal-400"
-                        >
-                          <Check className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    ) : (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => void handleSelectChat(chat)}
-                          className="flex-1 min-w-0 text-left truncate py-0.5"
-                        >
-                          {chat.title}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingChatId(chat.id);
-                            setEditingTitle(chat.title);
-                          }}
-                          aria-label={t.chat.rename}
-                          className="p-1 opacity-0 group-hover:opacity-100 text-slate-400 hover:text-slate-900 dark:hover:text-white transition-opacity"
-                        >
-                          <Pencil className="w-3 h-3" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void handleDeleteChat(chat.id)}
-                          aria-label={t.chat.delete}
-                          className="p-1 opacity-0 group-hover:opacity-100 text-slate-400 hover:text-rose-500 transition-opacity"
-                        >
-                          <Trash2 className="w-3 h-3" />
-                        </button>
-                      </>
-                    )}
-                  </div>
-                );
-              })
+            {chats.length > 3 && (
+              <div className="relative mb-2 shrink-0">
+                <Search className="w-3.5 h-3.5 text-slate-400 dark:text-[#A6AEC0]/70 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={chatSearch}
+                  onChange={(e) => setChatSearch(e.target.value)}
+                  placeholder={t.searchChats}
+                  className="w-full rounded-lg bg-slate-100 dark:bg-[#101522] border border-slate-200 dark:border-[#8BA8E0]/[0.12] pl-8 pr-2.5 py-1.5 text-xs text-slate-900 dark:text-[#F5F7FF] placeholder:text-slate-400 dark:placeholder:text-[#A6AEC0]/60 focus:border-[#3987FF]/60 focus:outline-none"
+                />
+              </div>
             )}
+
+            <div className="flex-1 overflow-y-auto space-y-0.5 pb-2">
+              {!firebaseUser ? (
+                <p className="px-2.5 py-2 text-xs text-slate-500 dark:text-[#A6AEC0]/75 leading-relaxed">
+                  {t.signInPrompt}
+                </p>
+              ) : filteredChats.length === 0 ? (
+                <p className="px-2.5 py-2 text-xs text-slate-500 dark:text-[#A6AEC0]/75">
+                  {t.noChats}
+                </p>
+              ) : (
+                filteredChats.map((chat) => {
+                  const isActive = view === 'chat' && activeChat?.id === chat.id;
+                  const isEditing = editingChatId === chat.id;
+                  return (
+                    <div
+                      key={chat.id}
+                      className={`group flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[0.83rem] transition-colors ${
+                        isActive
+                          ? 'bg-[#3987FF]/12 dark:bg-[#3987FF]/16 text-slate-950 dark:text-[#F5F7FF] font-medium'
+                          : 'text-slate-600 dark:text-[#A6AEC0] hover:bg-slate-100 dark:hover:bg-white/[0.045] hover:text-slate-950 dark:hover:text-[#F5F7FF]'
+                      }`}
+                    >
+                      {isEditing ? (
+                        <div className="flex items-center gap-1 flex-1 min-w-0">
+                          <input
+                            type="text"
+                            value={editingTitle}
+                            onChange={(e) => setEditingTitle(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') void handleSaveRename(chat.id);
+                              if (e.key === 'Escape') setEditingChatId(null);
+                            }}
+                            autoFocus
+                            maxLength={120}
+                            className="flex-1 min-w-0 bg-white dark:bg-[#101522] border border-[#3987FF]/60 rounded px-1.5 py-0.5 text-xs text-slate-900 dark:text-[#F5F7FF] focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => void handleSaveRename(chat.id)}
+                            aria-label={t.chat.saveTitle}
+                            className="p-0.5 text-[#20D6C2]"
+                          >
+                            <Check className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => void handleSelectChat(chat)}
+                            className="flex-1 min-w-0 text-left truncate py-0.5"
+                          >
+                            {chat.title}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingChatId(chat.id);
+                              setEditingTitle(chat.title);
+                            }}
+                            aria-label={t.chat.rename}
+                            className="p-1 opacity-0 group-hover:opacity-100 text-slate-400 hover:text-[#3987FF] transition-opacity"
+                          >
+                            <Pencil className="w-3 h-3" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleDeleteChat(chat.id)}
+                            aria-label={t.chat.delete}
+                            className="p-1 opacity-0 group-hover:opacity-100 text-slate-400 hover:text-rose-400 transition-opacity"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
           </div>
-        </div>
 
-        {/* Bottom Utility Links & Profile */}
-        <div className="p-2 border-t border-slate-200/70 dark:border-white/[0.06] space-y-0.5 shrink-0">
-          {utilityLinks.map((item) => {
-            const Icon = item.icon;
-            const active = view === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  setView(item.id);
-                  setSidebarOpen(false);
-                }}
-                className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-[0.83rem] transition-colors ${
-                  active
-                    ? 'bg-slate-200/80 dark:bg-white/[0.09] text-slate-950 dark:text-white font-medium'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/[0.05]'
-                }`}
-              >
-                <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-teal-600 dark:text-teal-400' : ''}`} />
-                <span className="truncate whitespace-nowrap">{item.label}</span>
-              </button>
-            );
-          })}
+          {/* Footer Utilities & Profile */}
+          <div className="p-2.5 border-t border-slate-200/70 dark:border-[#8BA8E0]/[0.1] space-y-0.5 shrink-0">
+            {utilityLinks.map((item) => {
+              const Icon = item.icon;
+              const active = view === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setView(item.id);
+                    setSidebarOpen(false);
+                  }}
+                  className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-[0.82rem] transition-colors ${
+                    active
+                      ? 'bg-slate-100 dark:bg-white/[0.08] text-slate-950 dark:text-[#F5F7FF] font-medium'
+                      : 'text-slate-600 dark:text-[#A6AEC0] hover:text-slate-950 dark:hover:text-[#F5F7FF] hover:bg-slate-100/80 dark:hover:bg-white/[0.045]'
+                  }`}
+                >
+                  <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#3987FF]' : ''}`} />
+                  <span className="truncate whitespace-nowrap">{item.label}</span>
+                </button>
+              );
+            })}
 
-          <div className="pt-1">
-            {firebaseUser && profile ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setView('settings');
-                  setSidebarOpen(false);
-                }}
-                className="w-full flex items-center gap-2.5 p-2 rounded-xl hover:bg-slate-200/60 dark:hover:bg-white/[0.06] transition-colors text-left"
-              >
-                {profile.photoURL ? (
-                  <img
-                    src={profile.photoURL}
-                    alt={profile.displayName}
-                    referrerPolicy="no-referrer"
-                    className="w-8 h-8 rounded-full object-cover shrink-0 border border-slate-200 dark:border-white/10"
-                  />
-                ) : (
-                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-teal-500 to-sky-600 flex items-center justify-center text-xs font-semibold text-white shrink-0">
-                    {(profile.displayName || 'A').charAt(0).toUpperCase()}
+            <div className="pt-1.5">
+              {firebaseUser && profile ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setView('settings');
+                    setSidebarOpen(false);
+                  }}
+                  className="w-full flex items-center gap-2.5 p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-white/[0.05] transition-colors text-left"
+                >
+                  {profile.photoURL ? (
+                    <img
+                      src={profile.photoURL}
+                      alt={profile.displayName}
+                      referrerPolicy="no-referrer"
+                      className="w-8 h-8 rounded-full object-cover shrink-0 border border-[#8BA8E0]/20"
+                    />
+                  ) : (
+                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#3987FF] to-[#925CFF] flex items-center justify-center text-xs font-semibold text-white shrink-0">
+                      {(profile.displayName || 'A').charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-medium text-slate-900 dark:text-[#F5F7FF] truncate">
+                      {profile.displayName}
+                    </p>
+                    <p className="text-[11px] text-slate-500 dark:text-[#A6AEC0] capitalize">
+                      {profile.plan}
+                    </p>
                   </div>
-                )}
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-medium text-slate-900 dark:text-white truncate">
-                    {profile.displayName}
-                  </p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 capitalize">
-                    {profile.plan}
-                  </p>
-                </div>
-              </button>
-            ) : (
-              <button
-                type="button"
-                disabled={!authReady}
-                onClick={() => setAuthModalOpen(true)}
-                className="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-teal-600 to-sky-600 text-white font-semibold text-xs hover:opacity-92 transition-opacity disabled:opacity-50"
-              >
-                {t.auth.signIn}
-              </button>
-            )}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={!authReady}
+                  onClick={() => setAuthModalOpen(true)}
+                  className="alfinix-send-btn w-full py-2.5 px-3 rounded-xl text-white font-semibold text-xs transition-all disabled:opacity-50"
+                >
+                  {t.auth.signIn}
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </aside>
 
-      {/* Main Content Area */}
+      {/* Main Content Area (#101522 Midnight Navy) */}
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
-        {/* Minimal Borderless ChatGPT Top Bar */}
+        {/* Clean Minimal Top Bar */}
         <header
-          className={`h-14 px-3 sm:px-5 flex items-center justify-between gap-3 shrink-0 bg-white dark:bg-[#0B0F17] ${
-            view !== 'chat' ? 'border-b border-slate-200/70 dark:border-white/[0.06]' : ''
+          className={`h-14 px-3 sm:px-5 flex items-center justify-between gap-3 shrink-0 bg-[#F4F6FB]/90 dark:bg-[#101522]/90 backdrop-blur-md z-10 ${
+            view !== 'chat' ? 'border-b border-slate-200/80 dark:border-[#8BA8E0]/[0.1]' : ''
           }`}
         >
           <div className="flex items-center gap-2 min-w-0">
@@ -542,15 +546,39 @@ export default function App() {
               type="button"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open menu"
-              className="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.07] lg:hidden shrink-0"
+              className="p-2 rounded-lg text-slate-600 dark:text-[#A6AEC0] hover:text-slate-900 dark:hover:text-[#F5F7FF] hover:bg-slate-200/60 dark:hover:bg-white/[0.06] lg:hidden shrink-0"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <span className="font-display text-base font-semibold text-slate-900 dark:text-slate-100 truncate whitespace-nowrap">
+
+            {sidebarCollapsed && (
+              <div className="hidden lg:flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setSidebarCollapsed(false)}
+                  title={language === 'sw' ? 'Fungua menyu' : 'Expand sidebar'}
+                  aria-label="Expand sidebar"
+                  className="p-2 rounded-lg text-[#A6AEC0] hover:text-[#F5F7FF] hover:bg-slate-200/60 dark:hover:bg-white/[0.06] transition-colors"
+                >
+                  <PanelLeftOpen className="w-[18px] h-[18px]" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleNewChat}
+                  title={t.newChat}
+                  aria-label={t.newChat}
+                  className="p-2 rounded-lg text-[#A6AEC0] hover:text-[#F5F7FF] hover:bg-slate-200/60 dark:hover:bg-white/[0.06] transition-colors"
+                >
+                  <SquarePen className="w-[18px] h-[18px]" />
+                </button>
+              </div>
+            )}
+
+            <span className="font-display text-base font-semibold text-slate-900 dark:text-[#F5F7FF] truncate whitespace-nowrap">
               {view === 'chat' ? (
                 <>
                   ALFINIX{' '}
-                  <span className="bg-gradient-to-r from-teal-600 via-sky-600 to-amber-500 dark:from-teal-400 dark:via-sky-400 dark:to-amber-300 bg-clip-text text-transparent">
+                  <span className="bg-gradient-to-r from-[#3987FF] via-[#925CFF] to-[#20D6C2] bg-clip-text text-transparent">
                     AI
                   </span>
                 </>
@@ -560,24 +588,21 @@ export default function App() {
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            {/* Compact Language Toggle */}
+          <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
               onClick={() => handleLanguageChange(language === 'en' ? 'sw' : 'en')}
               title={language === 'en' ? 'Switch to Kiswahili' : 'Badili kwenda Kiingereza'}
-              className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.07] transition-colors"
+              className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-[#A6AEC0] hover:text-slate-900 dark:hover:text-[#F5F7FF] hover:bg-slate-200/60 dark:hover:bg-white/[0.06] transition-colors"
             >
               {language === 'en' ? 'SW' : 'EN'}
             </button>
-
-            {/* Compact Dark / Light Theme Toggle */}
             <button
               type="button"
               onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
               title={theme === 'dark' ? t.theme.switchToLight : t.theme.switchToDark}
               aria-label={theme === 'dark' ? t.theme.switchToLight : t.theme.switchToDark}
-              className="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.07] transition-colors"
+              className="p-2 rounded-lg text-slate-600 dark:text-[#A6AEC0] hover:text-slate-900 dark:hover:text-[#F5F7FF] hover:bg-slate-200/60 dark:hover:bg-white/[0.06] transition-colors"
             >
               {theme === 'dark' ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}
             </button>
@@ -586,14 +611,14 @@ export default function App() {
 
         {/* Optional Admin Announcement */}
         {announcement && (
-          <div className="px-4 sm:px-6 py-2 bg-teal-50 dark:bg-teal-500/10 border-b border-teal-200 dark:border-teal-400/20 text-xs text-teal-800 dark:text-teal-200 text-center">
+          <div className="px-4 sm:px-6 py-2 bg-[#3987FF]/12 border-b border-[#3987FF]/20 text-xs text-blue-800 dark:text-blue-200 text-center">
             {announcement}
           </div>
         )}
 
         {/* Missing Key Alert */}
         {keyConfigured === false && (
-          <div className="px-4 sm:px-6 py-2 bg-amber-50 dark:bg-amber-500/10 border-b border-amber-200 dark:border-amber-400/25 text-xs text-amber-800 dark:text-amber-200 text-center">
+          <div className="px-4 sm:px-6 py-2 bg-amber-500/12 border-b border-amber-400/25 text-xs text-amber-800 dark:text-amber-200 text-center">
             Live AI service key is not configured on the server yet. Add it in server secrets to enable responses.
           </div>
         )}
