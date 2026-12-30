@@ -1,0 +1,162 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public-safe user profile, language preference, plan tier, and credit counters without raw PII.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "preferredLanguage": { "type": "string", "enum": ["en", "sw"] },
+        "plan": { "type": "string", "enum": ["free", "pro", "premium"] },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "chatCount": { "type": "integer" },
+        "imageCredits": { "type": "integer" },
+        "videoCredits": { "type": "integer" },
+        "voiceTurns": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "preferredLanguage", "plan", "role", "chatCount", "imageCredits", "videoCredits", "voiceTurns", "createdAt", "updatedAt"]
+    },
+    "UserPrivateContact": {
+      "title": "UserPrivateContact",
+      "description": "Isolated PII record containing the user email address.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator designation document.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "grantedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "grantedBy", "createdAt"]
+    },
+    "ChatThread": {
+      "title": "ChatThread",
+      "description": "User-owned conversation metadata.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "language": { "type": "string", "enum": ["en", "sw"] },
+        "toolMode": { "type": "string", "maxLength": 40 },
+        "messageCount": { "type": "integer" },
+        "lastMessagePreview": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "language", "toolMode", "messageCount", "lastMessagePreview", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Individual message inside a conversation thread.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "chatId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "content": { "type": "string", "maxLength": 32000 },
+        "model": { "type": "string", "maxLength": 64 },
+        "attachmentNames": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "chatId", "role", "content", "model", "attachmentNames", "createdAt"]
+    },
+    "MediaGeneration": {
+      "title": "MediaGeneration",
+      "description": "Lightweight history log of image and video generation requests (no binary/base64 blobs).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mediaType": { "type": "string", "enum": ["image", "video", "edit", "analysis"] },
+        "prompt": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "model": { "type": "string", "maxLength": 64 },
+        "aspectRatio": { "type": "string", "maxLength": 16 },
+        "resolution": { "type": "string", "maxLength": 16 },
+        "status": { "type": "string", "enum": ["completed", "failed", "unavailable"] },
+        "note": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "mediaType", "prompt", "model", "aspectRatio", "resolution", "status", "note", "createdAt"]
+    },
+    "SubscriptionOrder": {
+      "title": "SubscriptionOrder",
+      "description": "Honest pending subscription upgrade request awaiting payment provider integration.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "plan": { "type": "string", "enum": ["pro", "premium"] },
+        "amountUsd": { "type": "number" },
+        "billingCycle": { "type": "string", "enum": ["monthly", "annual"] },
+        "status": { "type": "string", "enum": ["pending_provider_setup", "approved_manual", "cancelled"] },
+        "provider": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "plan", "amountUsd", "billingCycle", "status", "provider", "createdAt", "updatedAt"]
+    },
+    "PlatformSettings": {
+      "title": "PlatformSettings",
+      "description": "Admin-managed global platform settings and plan configuration.",
+      "type": "object",
+      "properties": {
+        "maintenanceMode": { "type": "boolean" },
+        "freeImageCredits": { "type": "integer" },
+        "freeVideoCredits": { "type": "integer" },
+        "proPriceUsd": { "type": "number" },
+        "premiumPriceUsd": { "type": "number" },
+        "announcementEn": { "type": "string", "maxLength": 300 },
+        "announcementSw": { "type": "string", "maxLength": 300 },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["maintenanceMode", "freeImageCredits", "freeVideoCredits", "proPriceUsd", "premiumPriceUsd", "announcementEn", "announcementSw", "updatedAt", "updatedBy"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "User profile, language preference, plan tier, and credit counters."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "UserPrivateContact" },
+      "description": "PII-isolated email record for the user."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "AdminRecord" },
+      "description": "Trusted administrator membership list."
+    },
+    "/users/{userId}/chats/{chatId}": {
+      "schema": { "$ref": "ChatThread" },
+      "description": "User-owned conversation threads."
+    },
+    "/users/{userId}/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "ChatMessage" },
+      "description": "Messages belonging to a conversation thread."
+    },
+    "/users/{userId}/generations/{genId}": {
+      "schema": { "$ref": "MediaGeneration" },
+      "description": "Metadata history for generated images, edits, analyses, and videos."
+    },
+    "/subscriptionOrders/{orderId}": {
+      "schema": { "$ref": "SubscriptionOrder" },
+      "description": "Pending subscription requests awaiting payment provider integration."
+    },
+    "/platformSettings/{settingId}": {
+      "schema": { "$ref": "PlatformSettings" },
+      "description": "Global platform configuration controlled by authorized admins."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "ALFANIX AI",
+  "description": "Your Intelligence. Your Future. Independent bilingual (English & Kiswahili) AI platform for streaming chat, voice conversations, image generation and editing, video generation, document analysis, and intelligent assistant tools. Founded by Alfan Mudi.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
