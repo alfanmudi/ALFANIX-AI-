@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { LiveServerMessage, Session } from '@google/genai';
 import {
   AlertCircle,
   Mic,
@@ -85,6 +86,13 @@ function decodeBase64Pcm24kToFloat32(base64: string): Float32Array<ArrayBuffer> 
   return out;
 }
 
+function sanitizeLiveVoiceDiagnostic(message: string): string {
+  return message
+    .replace(/auth_tokens\/[^\s"'`]+/g, '[redacted token]')
+    .replace(/AIza[0-9A-Za-z_-]{20,}/g, '[redacted API key]')
+    .slice(0, 500);
+}
+
 interface LiveVoiceOverlayProps {
   open: boolean;
   language: Language;
@@ -114,7 +122,7 @@ export function LiveVoiceOverlay({
   const [liveAiLine, setLiveAiLine] = useState('');
   const [reconnectTick, setReconnectTick] = useState(0);
 
-  const wsRef = useRef<WebSocket | null>(null);
+  const liveSessionRef = useRef<Session | null>(null);
   const sessionReadyRef = useRef(false);
   const closingRef = useRef(false);
   const micMutedRef = useRef(false);
@@ -259,21 +267,11 @@ export function LiveVoiceOverlay({
     }
     outputCtxRef.current = null;
 
-    if (wsRef.current) {
-      const ws = wsRef.current;
-      wsRef.current = null;
-      if (ws.readyState === WebSocket.OPEN) {
-        try {
-          ws.send(JSON.stringify({ type: 'end' }));
-        } catch {
-          // Ignore
-        }
-      }
+    if (liveSessionRef.current) {
+      const session = liveSessionRef.current;
+      liveSessionRef.current = null;
       try {
-        ws.onclose = null;
-        ws.onerror = null;
-        ws.onmessage = null;
-        ws.close();
+        session.close();
       } catch {
         // Ignore
       }
@@ -519,124 +517,159 @@ export function LiveVoiceOverlay({
 
       startVisualizerLoop();
 
-      // 4. Open secure same-origin WebSocket bridge to server
-      const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const wsUrl = `${wsProtocol}//${window.location.host}/api/live-voice?lang=${encodeURIComponent(language)}&voice=${encodeURIComponent(voice)}`;
-      const ws = new WebSocket(wsUrl);
-      wsRef.current = ws;
-
+      // 4. Request a one-time token and connect directly to Gemini Live.
       processor.onaudioprocess = (ev) => {
-        if (
-          closingRef.current ||
-          !sessionReadyRef.current ||
-          micMutedRef.current ||
-          ws.readyState !== WebSocket.OPEN
-        ) {
-          return;
-        }
+        if (closingRef.current || !sessionReadyRef.current || micMutedRef.current) return;
         const channelData = ev.inputBuffer.getChannelData(0);
         const pcmBase64 = downsampleToPcm16Base64(channelData, inCtx.sampleRate);
         try {
-          ws.send(JSON.stringify({ type: 'audio', data: pcmBase64 }));
+          liveSessionRef.current?.sendRealtimeInput({
+            audio: { data: pcmBase64, mimeType: 'audio/pcm;rate=16000' },
+          });
         } catch {
-          // Ignore send errors on closing socket
+          // Ignore send errors while the session is closing.
         }
       };
 
-      ws.onmessage = (ev) => {
+      try {
+        const tokenResponse = await fetch('/api/live-token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ language, voice }),
+        });
+        const tokenPayload = (await tokenResponse.json().catch(() => null)) as
+          | {
+              code?: unknown;
+              message?: unknown;
+              model?: unknown;
+              reason?: unknown;
+              token?: unknown;
+            }
+          | null;
+        if (
+          !tokenResponse.ok ||
+          typeof tokenPayload?.token !== 'string' ||
+          typeof tokenPayload.model !== 'string'
+        ) {
+          const code = typeof tokenPayload?.code === 'string' ? `[${tokenPayload.code}] ` : '';
+          const message =
+            typeof tokenPayload?.message === 'string'
+              ? tokenPayload.message
+              : `Live Voice token request failed (HTTP ${tokenResponse.status}).`;
+          const reason = typeof tokenPayload?.reason === 'string' ? tokenPayload.reason : '';
+          throw new Error(`${code}${message}${reason ? `: ${reason}` : ''}`);
+        }
         if (cancelled || closingRef.current) return;
-        try {
-          const msg = JSON.parse(String(ev.data)) as {
-            type?: string;
-            data?: string;
-            text?: string;
-            message?: string;
-          };
 
-          if (msg.type === 'ready') {
-            sessionReadyRef.current = true;
-            setPhase('listening');
-            setErrorMessage('');
-          } else if (msg.type === 'audio' && msg.data) {
-            scheduleAiPcmChunk(msg.data);
-          } else if (msg.type === 'interimInputTranscript' && msg.text) {
-            setLiveUserLine(msg.text);
-          } else if (msg.type === 'inputTranscript' && msg.text) {
-            userDraftRef.current = userDraftRef.current
-              ? `${userDraftRef.current} ${msg.text}`.trim()
-              : msg.text.trim();
-            setLiveUserLine(userDraftRef.current);
-            if (activeSourcesRef.current.size === 0) {
-              setPhase('thinking');
-            }
-          } else if (msg.type === 'outputTranscript' && msg.text) {
-            aiDraftRef.current = aiDraftRef.current
-              ? `${aiDraftRef.current} ${msg.text}`.trim()
-              : msg.text.trim();
-            setLiveAiLine(aiDraftRef.current);
-          } else if (msg.type === 'interrupted') {
-            stopQueuedOutput();
-            if (userDraftRef.current.trim() || aiDraftRef.current.trim()) {
-              commitTurnIfReady();
-            }
-            setPhase('listening');
-          } else if (msg.type === 'turnComplete') {
-            if (userDraftRef.current.trim() || aiDraftRef.current.trim()) {
-              commitTurnIfReady();
-            }
-            if (activeSourcesRef.current.size === 0 && sessionReadyRef.current) {
-              setPhase('listening');
-            }
-          } else if (msg.type === 'error') {
-            sessionReadyRef.current = false;
-            stopQueuedOutput();
-            setErrorMessage(
-              msg.message ||
-                (languageRef.current === 'sw'
-                  ? 'Hitilafu ya muunganisho wa sauti. Tafadhali jaribu tena.'
-                  : 'Unable to keep the live voice connection open. Please reconnect.')
-            );
-            setPhase('error');
-          } else if (msg.type === 'closed') {
-            if (sessionReadyRef.current && !closingRef.current) {
+        const { GoogleGenAI, Modality } = await import('@google/genai');
+        const client = new GoogleGenAI({
+          apiKey: tokenPayload.token,
+          httpOptions: { apiVersion: 'v1alpha' },
+        });
+        const session = await client.live.connect({
+          model: tokenPayload.model,
+          config: {
+            responseModalities: [Modality.AUDIO],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: { voiceName: voice },
+              },
+            },
+            inputAudioTranscription: {},
+            outputAudioTranscription: {},
+          },
+          callbacks: {
+            onmessage: (message: LiveServerMessage) => {
+              if (cancelled || closingRef.current) return;
+              if (message.setupComplete) {
+                sessionReadyRef.current = true;
+                setPhase('listening');
+                setErrorMessage('');
+              }
+              const content = message.serverContent;
+              if (!content) return;
+              if (content.interimInputTranscription?.text) {
+                setLiveUserLine(content.interimInputTranscription.text);
+              }
+              if (content.inputTranscription?.text) {
+                const text = content.inputTranscription.text;
+                userDraftRef.current = userDraftRef.current
+                  ? `${userDraftRef.current} ${text}`.trim()
+                  : text.trim();
+                setLiveUserLine(userDraftRef.current);
+                if (activeSourcesRef.current.size === 0) setPhase('thinking');
+              }
+              if (content.outputTranscription?.text) {
+                const text = content.outputTranscription.text;
+                aiDraftRef.current = aiDraftRef.current
+                  ? `${aiDraftRef.current} ${text}`.trim()
+                  : text.trim();
+                setLiveAiLine(aiDraftRef.current);
+              }
+              if (content.interrupted) {
+                stopQueuedOutput();
+                if (userDraftRef.current.trim() || aiDraftRef.current.trim()) {
+                  commitTurnIfReady();
+                }
+                setPhase('listening');
+              }
+              for (const part of content.modelTurn?.parts || []) {
+                if (typeof part.inlineData?.data === 'string') {
+                  scheduleAiPcmChunk(part.inlineData.data);
+                }
+              }
+              if (content.turnComplete) {
+                if (userDraftRef.current.trim() || aiDraftRef.current.trim()) {
+                  commitTurnIfReady();
+                }
+                if (activeSourcesRef.current.size === 0 && sessionReadyRef.current) {
+                  setPhase('listening');
+                }
+              }
+            },
+            onerror: (event: ErrorEvent) => {
+              if (cancelled || closingRef.current) return;
               sessionReadyRef.current = false;
-              setPhase('error');
-              setErrorMessage(
-                languageRef.current === 'sw'
-                  ? 'Mazungumzo yamekatika. Bonyeza kuunganisha tena.'
-                  : 'Live voice session ended. Tap reconnect to continue.'
+              stopQueuedOutput();
+              const reason = sanitizeLiveVoiceDiagnostic(
+                event.message || 'The provider did not include an error message.'
               );
-            }
-          }
-        } catch {
-          // Ignore malformed frame
+              console.error('[Live Voice] WebSocket error:', reason);
+              setErrorMessage(`Live Voice WebSocket error: ${reason}`);
+              setPhase('error');
+              teardownSession();
+            },
+            onclose: (event: CloseEvent) => {
+              if (cancelled || closingRef.current) return;
+              sessionReadyRef.current = false;
+              stopQueuedOutput();
+              const reason = sanitizeLiveVoiceDiagnostic(event.reason || 'No close reason provided.');
+              const detail = `WebSocket closed (code ${event.code}, ${event.wasClean ? 'clean' : 'unclean'}): ${reason}`;
+              console.error('[Live Voice] WebSocket closed:', detail);
+              setErrorMessage(detail);
+              setPhase('error');
+              teardownSession();
+            },
+          },
+        });
+        if (cancelled || closingRef.current) {
+          session.close();
+          return;
         }
-      };
-
-      ws.onerror = () => {
+        liveSessionRef.current = session;
+      } catch (error) {
         if (cancelled || closingRef.current) return;
         sessionReadyRef.current = false;
         stopQueuedOutput();
-        setErrorMessage(
-          languageRef.current === 'sw'
-            ? 'Imeshindikana kuunganisha huduma ya sauti ya moja kwa moja.'
-            : 'Could not connect to the live voice server. Please check your connection and retry.'
+        const reason = sanitizeLiveVoiceDiagnostic(
+          error instanceof Error ? error.message : String(error)
         );
+        console.error('[Live Voice] Connection failed:', reason);
+        teardownSession();
+        setErrorMessage(reason || 'Unable to start the Live Voice session.');
         setPhase('error');
-      };
+      }
 
-      ws.onclose = () => {
-        if (cancelled || closingRef.current) return;
-        if (phaseRef.current !== 'error' && phaseRef.current !== 'permission') {
-          sessionReadyRef.current = false;
-          setPhase('error');
-          setErrorMessage(
-            languageRef.current === 'sw'
-              ? 'Muunganisho wa sauti umefungwa.'
-              : 'Live voice connection closed.'
-          );
-        }
-      };
     };
 
     void startLiveSession();

@@ -2,16 +2,12 @@ import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } fro
 import {
   AlertCircle,
   ArrowUp,
-  BookOpen,
   Check,
-  Code2,
   Copy,
   FileText,
   ImagePlus,
-  Languages,
   Mic,
   Paperclip,
-  PenLine,
   Plus,
   RotateCcw,
   Square,
@@ -389,39 +385,8 @@ export function ChatView({
     }
   };
 
-  const suggestions: Array<{
-    mode: ToolMode;
-    icon: typeof PenLine;
-    iconColor: string;
-    label: string;
-  }> = [
-    {
-      mode: 'writing',
-      icon: PenLine,
-      iconColor: 'text-[#3987FF]',
-      label: language === 'sw' ? 'Nisaidie kuandika' : 'Write anything',
-    },
-    {
-      mode: 'coding',
-      icon: Code2,
-      iconColor: 'text-[#20D6C2]',
-      label: language === 'sw' ? 'Andika msimbo' : 'Code & debug',
-    },
-    {
-      mode: 'translation',
-      icon: Languages,
-      iconColor: 'text-[#925CFF]',
-      label: language === 'sw' ? 'Tafsiri SW/EN' : 'Translate SW / EN',
-    },
-    {
-      mode: 'education',
-      icon: BookOpen,
-      iconColor: 'text-[#60A5FA]',
-      label: language === 'sw' ? 'Nifundishe' : 'Learn a topic',
-    },
-  ];
+  const hasMessages = messages.length > 0;
 
-  // Glassmorphic rounded message composer with Electric Blue -> Purple gradient Send button
   const composerBlock = (
     <div className="w-full max-w-[48rem] mx-auto space-y-2">
       {attachError && (
@@ -470,7 +435,7 @@ export function ChatView({
         </div>
       )}
 
-      <div className="relative rounded-[26px] bg-white/95 dark:bg-[#151B2B]/88 backdrop-blur-xl border border-slate-200 dark:border-[#8BA8E0]/[0.16] shadow-[0_8px_32px_rgba(15,23,42,0.06)] dark:shadow-[0_10px_36px_rgba(0,0,0,0.42)] px-3 py-2 transition-all focus-within:border-[#3987FF]/60 dark:focus-within:border-[#3987FF]/55 focus-within:shadow-[0_0_0_3px_rgba(57,135,255,0.14)]">
+      <div className="flex items-end gap-2">
         <input
           ref={fileInputRef}
           type="file"
@@ -480,17 +445,16 @@ export function ChatView({
           className="hidden"
         />
 
-        <div className="flex items-end gap-1.5">
-          <div className="relative shrink-0">
+        <div className="relative shrink-0">
             <button
               type="button"
               onClick={() => setActionsMenuOpen((open) => !open)}
               aria-label={language === 'sw' ? 'Vitendo zaidi' : 'More actions'}
               aria-haspopup="menu"
               aria-expanded={actionsMenuOpen}
-              className="w-9 h-9 rounded-full flex items-center justify-center text-slate-500 dark:text-[#A6AEC0] hover:text-[#3987FF] hover:bg-[#3987FF]/10 transition-colors"
+              className="w-12 h-12 rounded-full border border-slate-200 dark:border-[#8BA8E0]/20 bg-white/80 dark:bg-[#090D1B]/90 flex items-center justify-center text-slate-500 dark:text-[#D5DCF0] hover:text-[#3987FF] hover:border-[#3987FF]/55 transition-colors"
             >
-              <Plus className="w-5 h-5" />
+              <Plus className="w-6 h-6" />
             </button>
             {actionsMenuOpen && (
               <div
@@ -538,8 +502,9 @@ export function ChatView({
                 </button>
               </div>
             )}
-          </div>
+        </div>
 
+        <div className="flex-1 min-w-0 flex items-end rounded-[28px] bg-white/95 dark:bg-[#090D1B]/90 backdrop-blur-xl border border-slate-200 dark:border-[#8BA8E0]/[0.2] shadow-[0_8px_32px_rgba(15,23,42,0.06)] dark:shadow-[0_10px_36px_rgba(0,0,0,0.42)] px-3 py-2 transition-all focus-within:border-[#3987FF]/60 dark:focus-within:border-[#3987FF]/55 focus-within:shadow-[0_0_0_3px_rgba(57,135,255,0.14)]">
           <textarea
             ref={textareaRef}
             rows={1}
@@ -547,50 +512,46 @@ export function ChatView({
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder={t.chat.placeholder}
-            className="w-full min-w-0 bg-transparent text-[0.95rem] text-slate-900 dark:text-[#F5F7FF] placeholder:text-slate-400 dark:placeholder:text-[#A6AEC0]/70 resize-none max-h-[200px] px-1.5 py-2 focus:outline-none leading-relaxed"
+            className="w-full min-w-0 bg-transparent text-[0.95rem] text-slate-900 dark:text-[#F5F7FF] placeholder:text-[13px] sm:placeholder:text-[0.95rem] placeholder:text-slate-400 dark:placeholder:text-[#A6AEC0]/70 resize-none max-h-[200px] px-1.5 py-2 focus:outline-none leading-relaxed"
           />
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={onOpenLiveVoice}
-              title={t.liveVoice.buttonLabel}
-              aria-label={t.liveVoice.buttonLabel}
-              className="w-12 h-12 rounded-full flex items-center justify-center text-white bg-gradient-to-br from-[#20D6C2] via-[#3987FF] to-[#925CFF] shadow-[0_6px_20px_rgba(57,135,255,0.3)] hover:shadow-[0_8px_24px_rgba(32,214,194,0.38)] hover:scale-[1.03] transition-all shrink-0"
-            >
-              <Mic className="w-5 h-5" />
-            </button>
-
-            {streaming ? (
-              <button
-                type="button"
-                onClick={stopStreaming}
-                aria-label={t.chat.stop}
-                className="alfinix-send-btn w-9 h-9 rounded-full text-white flex items-center justify-center transition-all shrink-0"
-              >
-                <Square className="w-3.5 h-3.5 fill-current" />
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => void sendMessage()}
-                disabled={!input.trim() && attachments.length === 0}
-                aria-label={t.chat.send}
-                className="alfinix-send-btn w-9 h-9 rounded-full text-white flex items-center justify-center transition-all disabled:opacity-35 disabled:shadow-none disabled:cursor-not-allowed shrink-0"
-              >
-                <ArrowUp className="w-[18px] h-[18px] stroke-[2.3]" />
-              </button>
-            )}
-          </div>
+          <button
+            type="button"
+            onClick={onOpenLiveVoice}
+            title={t.liveVoice.buttonLabel}
+            aria-label={t.liveVoice.buttonLabel}
+            className="w-12 h-12 rounded-full flex items-center justify-center text-white bg-gradient-to-br from-[#20D6C2] via-[#3987FF] to-[#925CFF] shadow-[0_6px_20px_rgba(57,135,255,0.3)] hover:shadow-[0_8px_24px_rgba(32,214,194,0.38)] hover:scale-[1.03] transition-all shrink-0"
+          >
+            <Mic className="w-5 h-5" />
+          </button>
         </div>
+
+        {streaming ? (
+          <button
+            type="button"
+            onClick={stopStreaming}
+            aria-label={t.chat.stop}
+            className="alfinix-send-btn w-12 h-12 rounded-full text-white flex items-center justify-center transition-all shrink-0"
+          >
+            <Square className="w-4 h-4 fill-current" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => void sendMessage()}
+            disabled={!input.trim() && attachments.length === 0}
+            aria-label={t.chat.send}
+            className="alfinix-send-btn w-12 h-12 rounded-full text-white flex items-center justify-center transition-all disabled:opacity-35 disabled:shadow-none disabled:cursor-not-allowed shrink-0"
+          >
+            <ArrowUp className="w-6 h-6 stroke-[2.3]" />
+          </button>
+        )}
       </div>
     </div>
   );
 
-  const hasMessages = messages.length > 0;
-
   return (
-    <div className="relative flex flex-col h-full min-h-0 bg-[#F4F6FB] dark:bg-[#101522] overflow-hidden transition-colors duration-200">
+    <div className={`relative flex flex-col h-full min-h-0 overflow-hidden transition-colors duration-200 ${hasMessages ? 'bg-[#F4F6FB] dark:bg-[#101522]' : 'bg-[#030611]'}`}>
       {/* Subtle ambient glow strictly on dark empty state (zero layout clutter) */}
       {!hasMessages && (
         <div
@@ -604,7 +565,7 @@ export function ChatView({
       )}
 
       {/* Subtle Guest Reminder Line */}
-      {!userId && (
+      {!userId && hasMessages && (
         <div className="relative z-10 px-4 sm:px-6 py-1.5 text-center text-xs text-slate-500 dark:text-[#A6AEC0]">
           <span>{t.chat.guestBanner} </span>
           <button
@@ -618,51 +579,37 @@ export function ChatView({
       )}
 
       {!hasMessages ? (
-        /* Stunning Welcome Screen */
-        <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 sm:px-6 pb-12">
-          <div className="w-full max-w-[48rem] flex flex-col items-center gap-7">
-            <div className="flex flex-col items-center gap-4 text-center">
-              <div className="p-2 rounded-[22px] bg-white/80 dark:bg-[#151B2B]/90 border border-slate-200 dark:border-[#3987FF]/25 shadow-[0_0_32px_rgba(57,135,255,0.18)]">
-                <AlfanixLogo size={46} />
-              </div>
-              <div className="space-y-2">
-                <h1 className="font-display text-3xl sm:text-[2.35rem] font-semibold tracking-tight text-slate-900 dark:text-[#F5F7FF] leading-tight">
-                  {t.chat.welcomeHeading}
-                </h1>
-                <p className="text-sm sm:text-[0.95rem] text-slate-500 dark:text-[#A6AEC0] max-w-lg mx-auto">
-                  {language === 'sw'
-                    ? 'Akili Yako. Mustakabali Wako. Zungumza, andika, buni na utatue changamoto kwa Kiswahili na Kiingereza.'
-                    : 'Your Intelligence. Your Future. Ask, create, code, or speak naturally in English and Kiswahili.'}
-                </p>
-              </div>
+          <div className="dark relative z-10 flex-1 min-h-0 flex flex-col px-4 sm:px-6 pt-3 pb-3 bg-[#030611] text-[#F5F7FF]">
+            <div className="flex-1 min-h-0 flex flex-col items-center justify-center text-center pb-8">
+              <div className="relative mb-7">
+                <div className="absolute inset-[-22%] rounded-full bg-[radial-gradient(circle,rgba(57,135,255,0.24),rgba(146,92,255,0.12)_48%,transparent_72%)] blur-md" />
+                <div className="absolute inset-[-8%] rounded-full border border-[#3987FF]/20 shadow-[0_0_45px_rgba(57,135,255,0.13)]" />
+                <AlfanixLogo size={148} showTile={false} className="relative drop-shadow-[0_0_24px_rgba(57,135,255,0.32)]" />
+            </div>
+              <h1 className="font-display text-[2rem] sm:text-[2.6rem] font-semibold tracking-tight leading-tight text-[#F5F7FF]">
+                {language === 'sw' ? (
+                  <>Habari, mimi ni <span className="bg-gradient-to-r from-[#20D6C2] via-[#3987FF] to-[#925CFF] bg-clip-text text-transparent">ALFINIX AI</span></>
+                ) : (
+                  <>Hello, I&apos;m <span className="bg-gradient-to-r from-[#20D6C2] via-[#3987FF] to-[#925CFF] bg-clip-text text-transparent">ALFINIX AI</span></>
+                )}
+              </h1>
+              <p className="mt-3 text-lg sm:text-xl text-[#A6AEC0]">
+                {language === 'sw' ? 'Nikusaidie nini leo?' : 'How can I help you today?'}
+              </p>
+              <p className="mt-2 text-sm sm:text-base text-[#A6AEC0]/80">
+                {language === 'sw' ? 'Uliza chochote, buni, jifunze au chunguza.' : 'Ask anything, create, learn or explore.'}
+              </p>
             </div>
 
-            {composerBlock}
-
-            {/* Lightweight Quick Suggestion Chips */}
-            <div className="flex flex-wrap items-center justify-center gap-2.5">
-              {suggestions.map((item) => {
-                const Icon = item.icon;
-                const def = TOOL_DEFINITIONS.find((d) => d.id === item.mode);
-                return (
-                  <button
-                    key={item.mode}
-                    type="button"
-                    onClick={() => {
-                      onToolModeChange(item.mode);
-                      if (def) setInput(def.starterPrompt[language]);
-                      textareaRef.current?.focus();
-                    }}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white dark:bg-[#151B2B]/80 backdrop-blur-md border border-slate-200 dark:border-[#8BA8E0]/[0.14] hover:border-[#3987FF]/45 hover:bg-slate-50 dark:hover:bg-[#1B2338] text-xs font-medium text-slate-700 dark:text-[#E2E8F0] transition-all"
-                  >
-                    <Icon className={`w-3.5 h-3.5 ${item.iconColor}`} />
-                    <span>{item.label}</span>
-                  </button>
-                );
-              })}
+            <div className="w-full max-w-[48rem] mx-auto">
+              {composerBlock}
+              <p className="text-center text-[11px] text-[#A6AEC0]/75 mt-3">
+                {language === 'sw'
+                  ? 'ALFINIX AI inaweza kufanya makosa. Hakiki taarifa muhimu.'
+                  : 'ALFINIX AI can make mistakes. Check important info.'}
+              </p>
             </div>
           </div>
-        </div>
       ) : (
         /* Active Spacious Conversation Area */
         <>
