@@ -63,6 +63,10 @@ import { AdminConsoleView } from './components/AdminConsoleView';
 import { DirectMessagesView } from './components/DirectMessagesView';
 import { LiveVoiceOverlay, type LiveVoiceTranscriptTurn } from './components/LiveVoiceOverlay';
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+}
+
 export default function App() {
   const [authReady, setAuthReady] = useState(false);
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
@@ -92,6 +96,8 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authInitialMode, setAuthInitialMode] = useState<'signin' | 'signup'>('signin');
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [settings, setSettings] = useState<PlatformSettings>(DEFAULT_PLATFORM_SETTINGS);
   const [keyConfigured, setKeyConfigured] = useState<boolean | null>(null);
 
@@ -176,6 +182,15 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    const handleBeforeInstallPrompt = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(event as BeforeInstallPromptEvent);
+    };
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    return () => window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+  }, []);
+
+  useEffect(() => {
     if (!firebaseUser) {
       setUnreadDirectCount(0);
       return;
@@ -201,6 +216,15 @@ export default function App() {
     setToolMode('general');
     setView('chat');
     setSidebarOpen(false);
+  };
+
+  const handleInstallApp = async () => {
+    if (!installPrompt) {
+      window.alert('To install ALFINIX, use your browser menu and choose “Install app” or “Add to home screen”.');
+      return;
+    }
+    await installPrompt.prompt();
+    setInstallPrompt(null);
   };
 
   const handleSelectChat = async (thread: ChatThread) => {
@@ -514,6 +538,50 @@ export default function App() {
               );
             })}
 
+            <div className="grid grid-cols-2 gap-1 pt-2">
+              <button
+                type="button"
+                disabled={!authReady}
+                onClick={() => {
+                  setAuthInitialMode('signin');
+                  setAuthModalOpen(true);
+                  setSidebarOpen(false);
+                }}
+                className="rounded-lg border border-slate-200 dark:border-[#8BA8E0]/20 px-2 py-2 text-xs font-medium text-slate-700 dark:text-[#D5DCF0] hover:bg-slate-100 dark:hover:bg-white/[0.06] disabled:opacity-50"
+              >
+                Login
+              </button>
+              <button
+                type="button"
+                disabled={!authReady}
+                onClick={() => {
+                  setAuthInitialMode('signup');
+                  setAuthModalOpen(true);
+                  setSidebarOpen(false);
+                }}
+                className="rounded-lg bg-[#3987FF] px-2 py-2 text-xs font-semibold text-white hover:bg-[#2876ED] disabled:opacity-50"
+              >
+                Sign up
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setView('admin');
+                  setSidebarOpen(false);
+                }}
+                className="rounded-lg border border-slate-200 dark:border-[#8BA8E0]/20 px-2 py-2 text-xs font-medium text-slate-700 dark:text-[#D5DCF0] hover:bg-slate-100 dark:hover:bg-white/[0.06]"
+              >
+                Founder Login
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleInstallApp()}
+                className="rounded-lg border border-slate-200 dark:border-[#8BA8E0]/20 px-2 py-2 text-xs font-medium text-slate-700 dark:text-[#D5DCF0] hover:bg-slate-100 dark:hover:bg-white/[0.06]"
+              >
+                Install App
+              </button>
+            </div>
+
             <div className="pt-1.5">
               {firebaseUser && profile ? (
                 <button
@@ -545,16 +613,7 @@ export default function App() {
                     </p>
                   </div>
                 </button>
-              ) : (
-                <button
-                  type="button"
-                  disabled={!authReady}
-                  onClick={() => setAuthModalOpen(true)}
-                  className="alfinix-send-btn w-full py-2.5 px-3 rounded-xl text-white font-semibold text-xs transition-all disabled:opacity-50"
-                >
-                  {t.auth.signIn}
-                </button>
-              )}
+              ) : null}
             </div>
           </div>
         </div>
@@ -790,6 +849,7 @@ export default function App() {
         open={authModalOpen}
         onClose={() => setAuthModalOpen(false)}
         language={language}
+        initialMode={authInitialMode}
       />
 
       <LiveVoiceOverlay

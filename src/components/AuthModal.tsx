@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import {
   createUserWithEmailAndPassword,
   sendPasswordResetEmail,
@@ -16,11 +16,12 @@ interface AuthModalProps {
   open: boolean;
   onClose: () => void;
   language: Language;
+  initialMode?: 'signin' | 'signup';
 }
 
 type Mode = 'signin' | 'signup' | 'reset';
 
-export function AuthModal({ open, onClose, language }: AuthModalProps) {
+export function AuthModal({ open, onClose, language, initialMode = 'signin' }: AuthModalProps) {
   const t = getText(language);
   const [mode, setMode] = useState<Mode>('signin');
   const [displayName, setDisplayName] = useState('');
@@ -29,6 +30,10 @@ export function AuthModal({ open, onClose, language }: AuthModalProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
+
+  useEffect(() => {
+    if (open) setMode(initialMode);
+  }, [open, initialMode]);
 
   if (!open) return null;
 
