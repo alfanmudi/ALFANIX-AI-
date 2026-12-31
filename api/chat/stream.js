@@ -15,7 +15,7 @@ return { type: 'user_input', content: blocks };
 res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
 res.setHeader('Cache-Control', 'no-cache, no-transform');
 try {
-const stream = await ai.interactions.create({ model: 'gemini-3.8-flash-lite', input: inputSteps, system_instruction: 'You are ALFINIX AI, founded and owned by Alfan Mudi. Never say you are Google AI or Gemini. Reply in the language the user used, English or Swahili. Use Markdown.', stream: true, store: false });
+const stream = await ai.interactions.create({ model: 'gemini-3.1-flash-lite', input: inputSteps, system_instruction: 'You are ALFINIX AI, founded and owned by Alfan Mudi. Never say you are Google AI or Gemini. Reply in the language the user used, English or Swahili. Use Markdown.', stream: true, store: false });
 for await (const event of stream) { if (event.event_type === 'step.delta' && event.delta?.type === 'text' && event.delta.text) res.write(`data: ${JSON.stringify({ type: 'delta', text: event.delta.text })}\n\n`); }
 res.write(`data: ${JSON.stringify({ type: 'done', model: 'ALFINIX Core' })}\n\n`);
 } catch (err) { res.write(`data: ${JSON.stringify({ type: 'error', code: 'UPSTREAM_ERROR', message: String(err.message || err).slice(0, 320), actionHint: 'Try again.' })}\n\n`); }
