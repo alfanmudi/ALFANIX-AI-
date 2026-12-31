@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } fro
 import {
   AlertCircle,
   ArrowUp,
-  AudioLines,
   BookOpen,
   Check,
   Code2,
@@ -10,7 +9,6 @@ import {
   FileText,
   ImagePlus,
   Languages,
-  Loader2,
   Mic,
   Paperclip,
   PenLine,
@@ -21,7 +19,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { streamChatCompletion, synthesizeSpeech, transcribeAudio } from '../lib/apiClient';
+import { streamChatCompletion, synthesizeSpeech } from '../lib/apiClient';
 import { getText, TOOL_DEFINITIONS } from '../lib/i18n';
 import {
   createChatThread,
@@ -50,7 +48,6 @@ interface ChatViewProps {
   onChatUpdated: (chatId: string, title: string, preview: string, count: number) => void;
   onOpenAuth: () => void;
   onOpenImageStudioWithPrompt: (prompt: string) => void;
-  onOpenVoiceStudio: () => void;
   onOpenLiveVoice: () => void;
   initialPrompt?: string;
   onClearInitialPrompt?: () => void;
@@ -77,7 +74,6 @@ export function ChatView({
   onChatUpdated,
   onOpenAuth,
   onOpenImageStudioWithPrompt,
-  onOpenVoiceStudio,
   onOpenLiveVoice,
   initialPrompt,
   onClearInitialPrompt,
@@ -89,15 +85,10 @@ export function ChatView({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [attachError, setAttachError] = useState('');
-  const [dictating, setDictating] = useState(false);
-  const [transcribingMic, setTranscribingMic] = useState(false);
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const mediaChunksRef = useRef<Blob[]>([]);
-  const mediaStreamRef = useRef<MediaStream | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -125,14 +116,13 @@ export function ChatView({
     return () => {
       abortRef.current?.abort();
       audioRef.current?.pause();
-      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
-        mediaRecorderRef.current.stop();
-      }
-      mediaStreamRef.current?.getTracks().forEach((tr) => tr.stop());
     };
   }, []);
 
   const currentTool = TOOL_DEFINITIONS.find((x) => x.id === toolMode) || TOOL_DEFINITIONS[0];
+  const latestAssistantMessage = [...messages]
+    .reverse()
+    .find((message) => message.role === 'assistant' && !message.pending && message.content);
 
   const handleFileSelect = (e: ChangeEvent<HTMLInputElement>) => {
     setAttachError('');
@@ -174,83 +164,6 @@ export function ChatView({
       reader.readAsDataURL(file);
     }
     e.target.value = '';
-  };
-
-  const stopDictation = () => {
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
-      mediaRecorderRef.current.stop();
-    }
-    setDictating(false);
-  };
-
-  const toggleDictation = async () => {
-    if (transcribingMic) return;
-    if (dictating) {
-      stopDictation();
-      return;
-    }
-    setAttachError('');
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-      setAttachError(
-        language === 'sw'
-          ? 'Kivinjari hiki hakiruhusu kurekodi sauti.'
-          : 'Microphone recording is not supported in this browser.'
-      );
-      return;
-    }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      mediaStreamRef.current = stream;
-      mediaChunksRef.current = [];
-      const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
-        ? 'audio/webm;codecs=opus'
-        : MediaRecorder.isTypeSupported('audio/webm')
-          ? 'audio/webm'
-          : 'audio/mp4';
-      const recorder = new MediaRecorder(stream, { mimeType });
-      mediaRecorderRef.current = recorder;
-
-      recorder.ondataavailable = (ev) => {
-        if (ev.data.size > 0) mediaChunksRef.current.push(ev.data);
-      };
-
-      recorder.onstop = () => {
-        stream.getTracks().forEach((tr) => tr.stop());
-        mediaStreamRef.current = null;
-        const blob = new Blob(mediaChunksRef.current, { type: mimeType.split(';')[0] || 'audio/webm' });
-        if (blob.size < 400) return;
-
-        setTranscribingMic(true);
-        const reader = new FileReader();
-        reader.onloadend = async () => {
-          try {
-            const dataUrl = typeof reader.result === 'string' ? reader.result : '';
-            if (!dataUrl) return;
-            const res = await transcribeAudio(dataUrl, blob.type || 'audio/webm', language);
-            if (res.text.trim()) {
-              setInput((prev) => (prev.trim() ? `${prev.trim()} ${res.text.trim()}` : res.text.trim()));
-              textareaRef.current?.focus();
-            }
-          } catch (err) {
-            setAttachError(
-              err instanceof Error
-                ? err.message
-                : language === 'sw'
-                  ? 'Imeshindwa kunukuu sauti.'
-                  : 'Unable to transcribe audio.'
-            );
-          } finally {
-            setTranscribingMic(false);
-          }
-        };
-        reader.readAsDataURL(blob);
-      };
-
-      recorder.start();
-      setDictating(true);
-    } catch {
-      setAttachError(t.voice.micDenied);
-    }
   };
 
   const stopStreaming = () => {
@@ -613,24 +526,15 @@ export function ChatView({
                   role="menuitem"
                   onClick={() => {
                     setActionsMenuOpen(false);
-                    onOpenVoiceStudio();
+                    if (latestAssistantMessage) {
+                      void handleSpeak(latestAssistantMessage.id, latestAssistantMessage.content);
+                    }
                   }}
-                  className="w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-slate-700 dark:text-[#D5DCF0] hover:bg-slate-100 dark:hover:bg-white/[0.06]"
+                  disabled={!latestAssistantMessage}
+                  className="w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-slate-700 dark:text-[#D5DCF0] hover:bg-slate-100 dark:hover:bg-white/[0.06] disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <Volume2 className="w-4 h-4" />
-                  {t.chat.voiceMode}
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setActionsMenuOpen(false);
-                    onOpenLiveVoice();
-                  }}
-                  className="w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-slate-700 dark:text-[#D5DCF0] hover:bg-slate-100 dark:hover:bg-white/[0.06]"
-                >
-                  <AudioLines className="w-4 h-4" />
-                  {t.liveVoice.buttonLabel}
+                  {speakingId === latestAssistantMessage?.id ? t.voice.stopAudio : t.chat.readAloud}
                 </button>
               </div>
             )}
@@ -642,38 +546,19 @@ export function ChatView({
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder={
-              dictating
-                ? language === 'sw'
-                  ? 'Inasikiliza... bonyeza kusimamisha'
-                  : 'Listening... tap stop when finished'
-                : transcribingMic
-                  ? t.chat.transcribingMic
-                  : t.chat.placeholder
-            }
+            placeholder={t.chat.placeholder}
             className="w-full min-w-0 bg-transparent text-[0.95rem] text-slate-900 dark:text-[#F5F7FF] placeholder:text-slate-400 dark:placeholder:text-[#A6AEC0]/70 resize-none max-h-[200px] px-1.5 py-2 focus:outline-none leading-relaxed"
           />
 
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
-              onClick={() => void toggleDictation()}
-              disabled={transcribingMic || streaming}
-              title={dictating ? t.chat.stopDictate : t.chat.dictate}
-              aria-label={dictating ? t.chat.stopDictate : t.chat.dictate}
-              className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors disabled:opacity-40 ${
-                dictating
-                  ? 'bg-rose-500/18 text-rose-500 dark:text-rose-300 animate-pulse'
-                  : 'text-slate-500 dark:text-[#A6AEC0] hover:text-[#F5F7FF] hover:bg-slate-100 dark:hover:bg-white/[0.08]'
-              }`}
+              onClick={onOpenLiveVoice}
+              title={t.liveVoice.buttonLabel}
+              aria-label={t.liveVoice.buttonLabel}
+              className="w-12 h-12 rounded-full flex items-center justify-center text-white bg-gradient-to-br from-[#20D6C2] via-[#3987FF] to-[#925CFF] shadow-[0_6px_20px_rgba(57,135,255,0.3)] hover:shadow-[0_8px_24px_rgba(32,214,194,0.38)] hover:scale-[1.03] transition-all shrink-0"
             >
-              {transcribingMic ? (
-                <Loader2 className="w-[18px] h-[18px] animate-spin text-[#3987FF]" />
-              ) : dictating ? (
-                <Square className="w-3.5 h-3.5 fill-current" />
-              ) : (
-                <Mic className="w-[18px] h-[18px]" />
-              )}
+              <Mic className="w-5 h-5" />
             </button>
 
             {streaming ? (
@@ -753,18 +638,6 @@ export function ChatView({
             </div>
 
             {composerBlock}
-
-            {/* Prominent Real-Time Live Voice CTA */}
-            <button
-              type="button"
-              onClick={onOpenLiveVoice}
-              className="group relative inline-flex items-center gap-3 px-6 py-3 rounded-full text-sm font-semibold text-white bg-gradient-to-r from-[#20D6C2] via-[#3987FF] to-[#925CFF] shadow-[0_10px_34px_rgba(57,135,255,0.34)] hover:shadow-[0_14px_42px_rgba(32,214,194,0.42)] hover:-translate-y-0.5 transition-all"
-            >
-              <span className="relative flex items-center justify-center w-6 h-6 rounded-full bg-white/20">
-                <AudioLines className="w-4 h-4 text-white" />
-              </span>
-              <span className="tracking-wider">{t.liveVoice.buttonLabel}</span>
-            </button>
 
             {/* Lightweight Quick Suggestion Chips */}
             <div className="flex flex-wrap items-center justify-center gap-2.5">
