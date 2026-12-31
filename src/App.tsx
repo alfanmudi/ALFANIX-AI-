@@ -736,10 +736,6 @@ export default function App() {
               }}
               onOpenAuth={() => setAuthModalOpen(true)}
               onOpenImageStudioWithPrompt={handleOpenImageStudioWithPrompt}
-              onOpenVoiceStudio={() => {
-                setView('voice');
-                setSidebarOpen(false);
-              }}
               onOpenLiveVoice={() => setLiveVoiceOpen(true)}
               initialPrompt={initialPrompt}
               onClearInitialPrompt={() => setInitialPrompt('')}
