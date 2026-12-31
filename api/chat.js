@@ -3,9 +3,12 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const geminiApiKey = process.env.GEMINI_API_KEY?.trim();
+  const googleApiKey = process.env.GOOGLE_API_KEY?.trim();
+  const apiKey =
+    geminiApiKey && geminiApiKey !== "MY_GEMINI_API_KEY" ? geminiApiKey : googleApiKey;
   if (!apiKey) {
-    return res.status(500).json({ error: "GEMINI_API_KEY missing in Vercel" });
+    return res.status(500).json({ error: "GEMINI_API_KEY or GOOGLE_API_KEY missing in Vercel" });
   }
 
   try {

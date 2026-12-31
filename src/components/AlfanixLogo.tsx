@@ -3,6 +3,7 @@ import { useId } from 'react';
 interface AlfanixLogoProps {
   size?: number;
   showWordmark?: boolean;
+  showTile?: boolean;
   forceLightText?: boolean;
   className?: string;
 }
@@ -10,6 +11,7 @@ interface AlfanixLogoProps {
 export function AlfanixLogo({
   size = 32,
   showWordmark = false,
+  showTile = true,
   forceLightText = false,
   className = '',
 }: AlfanixLogoProps) {
@@ -19,7 +21,7 @@ export function AlfanixLogo({
       <svg
         width={size}
         height={size}
-        viewBox="0 0 64 64"
+        viewBox={showTile ? '0 0 64 64' : '8 5 48 52'}
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         aria-label="ALFINIX AI logo"
@@ -42,16 +44,18 @@ export function AlfanixLogo({
             <stop offset="100%" stopColor="#925CFF" />
           </linearGradient>
         </defs>
-        <rect
-          x="2"
-          y="2"
-          width="60"
-          height="60"
-          rx="17"
-          fill="#151B2B"
-          stroke="rgba(57, 135, 255, 0.36)"
-          strokeWidth="1.6"
-        />
+        {showTile && (
+          <rect
+            x="2"
+            y="2"
+            width="60"
+            height="60"
+            rx="17"
+            fill="#151B2B"
+            stroke="rgba(57, 135, 255, 0.36)"
+            strokeWidth="1.6"
+          />
+        )}
         <path d="M32 10L13 50H23.5L32 30.5V10Z" fill={`url(#alfinix-left-${uid})`} />
         <path d="M32 10L51 50H40.5L32 30.5V10Z" fill={`url(#alfinix-right-${uid})`} />
         <path d="M20.5 39.5L32 33L43.5 39.5L32 45L20.5 39.5Z" fill={`url(#alfinix-core-${uid})`} />

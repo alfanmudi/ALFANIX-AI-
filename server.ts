@@ -12,6 +12,14 @@ import { GoogleGenAI, Modality, type LiveServerMessage } from '@google/genai';
 import { initializeApp, getApps, getApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { createServer as createViteServer } from 'vite';
+import {
+  buildLiveVoiceInstruction,
+  createLiveVoiceToken,
+  describeLiveVoiceTokenError,
+  getGeminiApiKey,
+  LIVE_VOICE_ALLOWLIST,
+  LIVE_VOICE_MODEL,
+} from './src/lib/liveVoice';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -40,7 +48,7 @@ const PORT = Number(process.env.PORT || 3000);
 const IS_PROD = process.env.NODE_ENV === 'production';
 
 // Shared module-scope Gemini clients (server-side only).
-const apiKey = process.env.GEMINI_API_KEY || '';
+const apiKey = getGeminiApiKey();
 const ai = new GoogleGenAI({
   apiKey,
   httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
@@ -67,7 +75,6 @@ const liveAi = new GoogleGenAI({
   httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
 });
 
-const LIVE_VOICE_ALLOWLIST = new Set(['Kore', 'Puck', 'Charon', 'Fenrir', 'Zephyr']);
 const MAX_CONCURRENT_LIVE_SESSIONS = 15;
 let activeLiveVoiceSessions = 0;
 
@@ -164,12 +171,12 @@ function classifyGeminiError(err: unknown, feature: 'chat' | 'voice' | 'image' |
   const raw = err instanceof Error ? err.message : String(err);
   const lower = raw.toLowerCase();
 
-  if (!process.env.GEMINI_API_KEY) {
+  if (!apiKey) {
     return {
       status: 503,
       code: 'KEY_MISSING',
       message: 'The server AI API key is not configured.',
-      actionHint: 'Add GEMINI_API_KEY in Settings > Secrets and restart the server.',
+      actionHint: 'Add GEMINI_API_KEY or GOOGLE_API_KEY in Vercel environment variables.',
     };
   }
   if (lower.includes('api_key_invalid') || lower.includes('invalid api key') || lower.includes('api key not valid')) {
@@ -177,7 +184,7 @@ function classifyGeminiError(err: unknown, feature: 'chat' | 'voice' | 'image' |
       status: 400,
       code: 'API_KEY_INVALID',
       message: 'The configured AI API key was rejected by the provider.',
-      actionHint: 'Check your GEMINI_API_KEY in Settings > Secrets.',
+      actionHint: 'Check the GEMINI_API_KEY or GOOGLE_API_KEY value in Vercel.',
     };
   }
   if (
@@ -394,7 +401,7 @@ app.use('/api', generalLimiter);
 
 // Health & honest capability discovery (no secrets ever returned)
 app.get('/api/health', (_req, res) => {
-  const keyConfigured = Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY !== 'MY_GEMINI_API_KEY');
+  const keyConfigured = Boolean(apiKey && apiKey !== 'MY_GEMINI_API_KEY');
   const paymentsConfigured = Boolean(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_SECRET_KEY.trim().length > 0);
   res.json({
     ok: true,
@@ -451,7 +458,7 @@ app.post('/api/chat/stream', aiChatLimiter, async (req, res) => {
 
   serverMetrics.chatRequests += 1;
 
-  if (!process.env.GEMINI_API_KEY) {
+  if (!apiKey) {
     serverMetrics.errors += 1;
     const errInfo = classifyGeminiError(new Error('missing key'), 'chat');
     res.status(errInfo.status).json(errInfo);
@@ -560,7 +567,7 @@ app.post('/api/voice/transcribe', aiChatLimiter, async (req, res) => {
   }
 
   serverMetrics.voiceTranscribeRequests += 1;
-  if (!process.env.GEMINI_API_KEY) {
+  if (!apiKey) {
     serverMetrics.errors += 1;
     const info = classifyGeminiError(new Error('missing key'), 'voice');
     res.status(info.status).json(info);
@@ -614,7 +621,7 @@ app.post('/api/voice/speak', aiChatLimiter, async (req, res) => {
   }
 
   serverMetrics.voiceSpeakRequests += 1;
-  if (!process.env.GEMINI_API_KEY) {
+  if (!apiKey) {
     serverMetrics.errors += 1;
     const info = classifyGeminiError(new Error('missing key'), 'voice');
     res.status(info.status).json(info);
@@ -745,7 +752,7 @@ app.post('/api/images/generate', mediaLimiter, async (req, res) => {
   }
 
   serverMetrics.imageGenerateRequests += 1;
-  if (!process.env.GEMINI_API_KEY) {
+  if (!apiKey) {
     serverMetrics.errors += 1;
     const info = classifyGeminiError(new Error('missing key'), 'image');
     res.status(info.status).json(info);
@@ -859,7 +866,7 @@ app.post('/api/video/generate', mediaLimiter, async (req, res) => {
   }
 
   serverMetrics.videoGenerateRequests += 1;
-  if (!process.env.GEMINI_API_KEY) {
+  if (!apiKey) {
     serverMetrics.errors += 1;
     const info = classifyGeminiError(new Error('missing key'), 'video');
     res.status(info.status).json(info);
@@ -913,7 +920,7 @@ app.post('/api/video/generate', mediaLimiter, async (req, res) => {
         throw new Error('Unexpected video output host.');
       }
       const upstream = await fetch(parsedUri, {
-        headers: { 'x-goog-api-key': process.env.GEMINI_API_KEY || '' },
+        headers: { 'x-goog-api-key': apiKey },
       });
       if (!upstream.ok) {
         throw new Error(`Video download failed: HTTP ${upstream.status}`);
@@ -1016,7 +1023,7 @@ app.get('/api/admin/overview', requireFounderUnlocked, (_req, res) => {
   res.json({
     metrics: serverMetrics,
     envStatus: {
-      aiConfigured: Boolean(process.env.GEMINI_API_KEY),
+      aiConfigured: Boolean(apiKey),
       paymentsConfigured: Boolean(process.env.STRIPE_SECRET_KEY),
       webhookConfigured: Boolean(process.env.PAYMENT_WEBHOOK_SECRET),
       secretConfigured: getEnvFounderSecret().length > 0 || claimedSecretHash !== null,
@@ -1024,26 +1031,40 @@ app.get('/api/admin/overview', requireFounderUnlocked, (_req, res) => {
   });
 });
 
+app.post('/api/live-token', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store, max-age=0');
+  const origin = req.get('origin');
+  const host = req.get('host');
+  if (origin && host) {
+    try {
+      if (new URL(origin).host !== host) {
+        return res.status(403).json({ code: 'CROSS_ORIGIN', message: 'Cross-origin requests are not allowed.' });
+      }
+    } catch {
+      return res.status(403).json({ code: 'INVALID_ORIGIN', message: 'Invalid request origin.' });
+    }
+  }
+
+  const language = req.body?.language === 'sw' ? 'sw' : 'en';
+  const voice = typeof req.body?.voice === 'string' ? req.body.voice : 'Kore';
+  try {
+    const token = await createLiveVoiceToken(language, voice);
+    return res.json({ token, model: LIVE_VOICE_MODEL });
+  } catch (error) {
+    const details = describeLiveVoiceTokenError(error);
+    console.error(`[live-token] ${details.code}: ${details.reason || details.message}`);
+    return res.status(details.status).json({
+      code: details.code,
+      message: details.message,
+      reason: details.reason,
+    });
+  }
+});
+
 // Unknown API routes return clean JSON 404
 app.all('/api/*', (_req, res) => {
   res.status(404).json({ error: 'API route not found.' });
 });
-
-function buildLiveVoiceInstruction(lang: 'en' | 'sw'): string {
-  const spokenStyle =
-    lang === 'sw'
-      ? `\n\nMuongozo wa Mazungumzo ya Sauti ya Moja kwa Moja:
-- Unazungumza na mtumiaji moja kwa moja kwa sauti. Jibu kwa ufupi, uwazi, joto na mtiririko wa asili wa mazungumzo ya binadamu.
-- Usitumie alama za Markdown kama nyota (**), hashtag (#), au orodha ndefu zisizofaa kwa kusomwa kwa sauti.
-- Zungumza Kiswahili fasaha mtumiaji akizungumza Kiswahili, na Kiingereza fasaha akizungumza Kiingereza.
-- Kuwa tayari kukatizwa wakati wowote na endelea na mazungumzo kwa kawaida.`
-      : `\n\nReal-Time Live Voice Conversation Guidelines:
-- You are speaking directly with the user in a live two-way voice conversation. Keep responses natural, warm, intelligent, concise, and conversational.
-- Avoid markdown symbols (no asterisks, hashtags, bullet characters, or code blocks unless specifically requested).
-- Match the user's language fluently — respond in English if they speak English, or fluent Kiswahili if they speak Kiswahili.
-- Expect natural interruptions and conversational turn-taking.`;
-  return `${FOUNDER_IDENTITY_DIRECTIVE[lang]}${spokenStyle}`;
-}
 
 function attachLiveVoiceWebSocket(httpServer: http.Server): void {
   const liveWss = new WebSocketServer({
@@ -1081,7 +1102,7 @@ function attachLiveVoiceWebSocket(httpServer: http.Server): void {
       }
     };
 
-    const currentKey = process.env.GEMINI_API_KEY || '';
+    const currentKey = apiKey;
     if (!currentKey || currentKey === 'MY_GEMINI_API_KEY') {
       safeSend({
         type: 'error',
@@ -1165,7 +1186,7 @@ function attachLiveVoiceWebSocket(httpServer: http.Server): void {
 
     liveAi.live
       .connect({
-        model: 'gemini-4-live',
+        model: LIVE_VOICE_MODEL,
         config: {
           responseModalities: [Modality.AUDIO],
           speechConfig: {

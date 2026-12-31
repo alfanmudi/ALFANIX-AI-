@@ -1,10 +1,13 @@
 import { GoogleGenAI } from '@google/genai';
 export default async function handler(req, res) {
 if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
-if (!process.env.GEMINI_API_KEY) return res.status(503).json({ code: 'KEY_MISSING', message: 'API key not configured.', actionHint: 'Add GEMINI_API_KEY in Vercel.' });
+const geminiApiKey = process.env.GEMINI_API_KEY?.trim();
+const googleApiKey = process.env.GOOGLE_API_KEY?.trim();
+const apiKey = geminiApiKey && geminiApiKey !== 'MY_GEMINI_API_KEY' ? geminiApiKey : googleApiKey;
+if (!apiKey) return res.status(503).json({ code: 'KEY_MISSING', message: 'API key not configured.', actionHint: 'Add GEMINI_API_KEY or GOOGLE_API_KEY in Vercel.' });
 const { messages = [], attachments = [] } = req.body || {};
 if (!messages.length) return res.status(400).json({ error: 'Invalid chat payload.' });
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+const ai = new GoogleGenAI({ apiKey });
 const inputSteps = messages.map((msg, i) => {
 if (msg.role !== 'user') return { type: 'model_output', content: [{ type: 'text', text: msg.content }] };
 const blocks = [];

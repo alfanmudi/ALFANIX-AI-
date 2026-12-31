@@ -4,6 +4,8 @@ import {
   Check,
   Compass,
   CreditCard,
+  Crown,
+  Download,
   Film,
   Image as ImageIcon,
   Info,
@@ -623,8 +625,14 @@ export default function App() {
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
         {/* Clean Minimal Top Bar */}
         <header
-          className={`h-14 px-3 sm:px-5 flex items-center justify-between gap-3 shrink-0 bg-[#F4F6FB]/90 dark:bg-[#101522]/90 backdrop-blur-md z-10 ${
-            view !== 'chat' ? 'border-b border-slate-200/80 dark:border-[#8BA8E0]/[0.1]' : ''
+          className={`${
+            view === 'chat'
+              ? 'min-h-14 h-auto py-2'
+              : 'h-14'
+          } px-3 sm:px-5 flex flex-wrap items-center justify-between gap-3 shrink-0 backdrop-blur-md z-10 ${
+            view === 'chat'
+              ? 'bg-[#030611] text-[#F5F7FF]'
+              : 'bg-[#F4F6FB]/90 dark:bg-[#101522]/90 border-b border-slate-200/80 dark:border-[#8BA8E0]/[0.1]'
           }`}
         >
           <div className="flex items-center gap-2 min-w-0">
@@ -660,39 +668,82 @@ export default function App() {
               </div>
             )}
 
-            <span className="font-display text-base font-semibold text-slate-900 dark:text-[#F5F7FF] truncate whitespace-nowrap">
-              {view === 'chat' ? (
-                <>
-                  ALFINIX{' '}
-                  <span className="bg-gradient-to-r from-[#3987FF] via-[#925CFF] to-[#20D6C2] bg-clip-text text-transparent">
-                    AI
-                  </span>
-                </>
-              ) : (
-                activeNavLabel
-              )}
-            </span>
+            {view === 'chat' ? (
+              <AlfanixLogo size={32} showTile={false} showWordmark forceLightText />
+            ) : (
+              <span className="font-display text-base font-semibold text-slate-900 dark:text-[#F5F7FF] truncate whitespace-nowrap">
+                {activeNavLabel}
+              </span>
+            )}
           </div>
 
-          <div className="flex items-center gap-1 shrink-0">
-            <button
-              type="button"
-              onClick={() => handleLanguageChange(language === 'en' ? 'sw' : 'en')}
-              title={language === 'en' ? 'Switch to Kiswahili' : 'Badili kwenda Kiingereza'}
-              className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-[#A6AEC0] hover:text-slate-900 dark:hover:text-[#F5F7FF] hover:bg-slate-200/60 dark:hover:bg-white/[0.06] transition-colors"
-            >
-              {language === 'en' ? 'SW' : 'EN'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
-              title={theme === 'dark' ? t.theme.switchToLight : t.theme.switchToDark}
-              aria-label={theme === 'dark' ? t.theme.switchToLight : t.theme.switchToDark}
-              className="p-2 rounded-lg text-slate-600 dark:text-[#A6AEC0] hover:text-slate-900 dark:hover:text-[#F5F7FF] hover:bg-slate-200/60 dark:hover:bg-white/[0.06] transition-colors"
-            >
-              {theme === 'dark' ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}
-            </button>
-          </div>
+          {view === 'chat' ? (
+            <div className="flex w-full sm:w-auto items-center justify-end gap-1.5 sm:gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => void handleInstallApp()}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#8BA8E0]/30 px-2.5 sm:px-3 py-2 text-[11px] sm:text-xs font-medium text-[#E8ECF8] hover:bg-white/[0.06] transition-colors whitespace-nowrap"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Install App
+              </button>
+              <button
+                type="button"
+                disabled={!authReady}
+                onClick={() => {
+                  setAuthInitialMode('signin');
+                  setAuthModalOpen(true);
+                  setSidebarOpen(false);
+                }}
+                className="rounded-xl px-2.5 sm:px-3 py-2 text-[11px] sm:text-xs font-medium text-[#E8ECF8] hover:bg-white/[0.06] disabled:opacity-50 whitespace-nowrap"
+              >
+                Login
+              </button>
+              <button
+                type="button"
+                disabled={!authReady}
+                onClick={() => {
+                  setAuthInitialMode('signup');
+                  setAuthModalOpen(true);
+                  setSidebarOpen(false);
+                }}
+                className="rounded-xl bg-gradient-to-r from-[#3987FF] to-[#7048E8] px-3 sm:px-4 py-2 text-[11px] sm:text-xs font-semibold text-white shadow-[0_4px_18px_rgba(57,135,255,0.24)] hover:brightness-110 disabled:opacity-50 whitespace-nowrap"
+              >
+                Sign up
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setView('admin');
+                  setSidebarOpen(false);
+                }}
+                className="inline-flex items-center gap-1 rounded-xl border border-[#CDA85B]/70 px-2.5 sm:px-3 py-2 text-[11px] sm:text-xs font-semibold text-[#F5D98D] hover:bg-[#CDA85B]/10 whitespace-nowrap"
+              >
+                <Crown className="w-3.5 h-3.5" />
+                Founder Login
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => handleLanguageChange(language === 'en' ? 'sw' : 'en')}
+                title={language === 'en' ? 'Switch to Kiswahili' : 'Badili kwenda Kiingereza'}
+                className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-[#A6AEC0] hover:text-slate-900 dark:hover:text-[#F5F7FF] hover:bg-slate-200/60 dark:hover:bg-white/[0.06] transition-colors"
+              >
+                {language === 'en' ? 'SW' : 'EN'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+                title={theme === 'dark' ? t.theme.switchToLight : t.theme.switchToDark}
+                aria-label={theme === 'dark' ? t.theme.switchToLight : t.theme.switchToDark}
+                className="p-2 rounded-lg text-slate-600 dark:text-[#A6AEC0] hover:text-slate-900 dark:hover:text-[#F5F7FF] hover:bg-slate-200/60 dark:hover:bg-white/[0.06] transition-colors"
+              >
+                {theme === 'dark' ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}
+              </button>
+            </div>
+          )}
         </header>
 
         {/* Optional Admin Announcement */}
