@@ -6,15 +6,16 @@
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* ALFINIX AI Signature Midnight Navy Palette */
-  --color-alfinix-bg: #101522;
-  --color-alfinix-sidebar: #151B2B;
-  --color-alfinix-surface: #182034;
+  /* ALFINIX AI Obsidian Dark Palette */
+  --color-alfinix-bg: #0b0b0f;
+  --color-alfinix-sidebar: #111117;
+  --color-alfinix-surface: #16161e;
+  --color-alfinix-btn: #1e1e26;
   --color-alfinix-blue: #3987FF;
   --color-alfinix-purple: #925CFF;
   --color-alfinix-turquoise: #20D6C2;
-  --color-alfinix-text: #F5F7FF;
-  --color-alfinix-muted: #A6AEC0;
+  --color-alfinix-text: #FFFFFF;
+  --color-alfinix-muted: #A1A1B5;
 }
 
 @layer base {
@@ -22,18 +23,21 @@
   body,
   #root {
     height: 100%;
+    margin: 0;
+    padding: 0;
     font-family: var(--font-sans);
-    letter-spacing: 0.004em;
+    background-color: #0b0b0f;
+    color: #ffffff;
   }
 
-  html {
+  html.light {
     background-color: #F4F6FB;
     color: #111827;
   }
 
   html.dark {
-    background-color: #101522;
-    color: #F5F7FF;
+    background-color: #0b0b0f;
+    color: #ffffff;
   }
 
   h1,
@@ -47,6 +51,7 @@
   button,
   a {
     cursor: pointer;
+    color: inherit;
   }
 
   :focus-visible {
@@ -64,24 +69,505 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background: rgba(166, 174, 192, 0.22);
+    background: rgba(161, 161, 181, 0.24);
     border-radius: 999px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(166, 174, 192, 0.38);
+    background: rgba(161, 161, 181, 0.42);
   }
+}
+
+/* =========================================================================
+   UNIVERSAL FALLBACK LAYOUT & BUTTON STYLES
+   Written in plain unlayered CSS (hex/rgba/flexbox) so even older mobile
+   Android WebViews that ignore Tailwind v4 @layer or oklch() render the
+   dark #0b0b0f theme, hidden mobile sidebar, single-row header, dark gray
+   visible buttons, and fixed bottom chat bar cleanly.
+   ========================================================================= */
+
+html,
+body,
+#root {
+  background-color: #0b0b0f;
+  color: #ffffff;
+}
+
+.alfinix-shell {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  background-color: #0b0b0f;
+  color: #ffffff;
+  overflow: hidden;
+  position: relative;
+}
+
+.alfinix-main {
+  flex: 1 1 0%;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background-color: #0b0b0f;
+  color: #ffffff;
+  overflow: hidden;
+}
+
+/* Sidebar: ALWAYS hidden off-screen on mobile, opens smoothly via hamburger */
+.alfinix-sidebar-backdrop {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 39;
+  background-color: rgba(0, 0, 0, 0.72);
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.alfinix-sidebar {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 40;
+  width: 264px;
+  max-width: 84vw;
+  background-color: #111117;
+  color: #f4f4f8;
+  border-right: 1px solid #242430;
+  display: flex;
+  flex-direction: column;
+  transform: translateX(-105%);
+  transition: transform 0.22s ease-out, width 0.22s ease-out;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.alfinix-sidebar.alfinix-sidebar-open {
+  transform: translateX(0);
+  visibility: visible;
+  pointer-events: auto;
+}
+
+@media (min-width: 1024px) {
+  .alfinix-sidebar-backdrop {
+    display: none;
+  }
+
+  .alfinix-sidebar {
+    position: static;
+    transform: translateX(0);
+    visibility: visible;
+    pointer-events: auto;
+    width: 264px;
+    flex-shrink: 0;
+  }
+
+  .alfinix-sidebar.alfinix-sidebar-collapsed {
+    width: 0;
+    border-right: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+/* Universal dark-gray visible sidebar & utility buttons (never browser-white) */
+.alfinix-nav-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 11px;
+  background-color: transparent;
+  color: #d4d4e0;
+  border: 1px solid transparent;
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-align: left;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  white-space: nowrap;
+}
+
+.alfinix-nav-btn:hover {
+  background-color: #1c1c26;
+  color: #ffffff;
+}
+
+.alfinix-nav-btn-active {
+  background-color: #20202b;
+  color: #ffffff;
+  border-color: #323244;
+}
+
+.alfinix-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #1a1a23;
+  color: #e4e4ee;
+  border: 1px solid #2b2b38;
+  border-radius: 10px;
+  padding: 7px;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  flex-shrink: 0;
+}
+
+.alfinix-icon-btn:hover {
+  background-color: #252532;
+  color: #ffffff;
+  border-color: #3c3c4f;
+}
+
+/* Single-row Header: NO wrapping on mobile */
+.alfinix-header {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  height: 54px;
+  padding: 0 8px;
+  background-color: #0b0b0f;
+  border-bottom: 1px solid #1f1f2a;
+  flex-shrink: 0;
+  z-index: 20;
+}
+
+@media (min-width: 640px) {
+  .alfinix-header {
+    height: 58px;
+    padding: 0 18px;
+    gap: 12px;
+  }
+}
+
+.alfinix-header-left {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.alfinix-header-right {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.alfinix-header-right::-webkit-scrollbar {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .alfinix-header-right {
+    gap: 8px;
+  }
+}
+
+.alfinix-hdr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background-color: #1e1e26;
+  color: #ffffff;
+  border: 1px solid #30303f;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.alfinix-hdr-btn:hover {
+  background-color: #2a2a36;
+  border-color: #424258;
+}
+
+@media (min-width: 640px) {
+  .alfinix-hdr-btn {
+    height: 34px;
+    padding: 0 12px;
+    font-size: 12px;
+    gap: 6px;
+  }
+}
+
+.alfinix-hdr-btn-primary {
+  background: linear-gradient(135deg, #3987FF 0%, #925CFF 100%);
+  border-color: rgba(146, 92, 255, 0.55);
+  color: #ffffff;
+}
+
+.alfinix-hdr-btn-primary:hover {
+  filter: brightness(1.08);
+}
+
+.alfinix-hdr-btn-install {
+  background-color: #13282b;
+  border-color: rgba(32, 214, 194, 0.48);
+  color: #7df2e4;
+}
+
+.alfinix-hdr-btn-install:hover {
+  background-color: #19383c;
+  color: #ffffff;
+}
+
+.alfinix-hdr-btn-founder {
+  background-color: #211d30;
+  border-color: rgba(146, 92, 255, 0.44);
+  color: #e2d5ff;
+}
+
+.alfinix-hdr-btn-founder:hover {
+  background-color: #2d2642;
+  color: #ffffff;
+}
+
+/* Mobile-only hamburger / Desktop-only collapse visibility */
+.alfinix-mobile-only {
+  display: inline-flex;
+}
+
+.alfinix-desktop-only {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .alfinix-mobile-only {
+    display: none;
+  }
+
+  .alfinix-desktop-only {
+    display: inline-flex;
+  }
+}
+
+/* Dismissible Install App Bar */
+.alfinix-install-bar {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background-color: #14141d;
+  border-bottom: 1px solid #262636;
+  color: #f4f4f8;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+/* Fixed Bottom Chat Bar */
+.alfinix-chat-dock {
+  position: relative;
+  width: 100%;
+  padding: 8px 10px 12px 10px;
+  background-color: #0b0b0f;
+  border-top: 1px solid #1a1a24;
+  flex-shrink: 0;
+}
+
+@media (min-width: 640px) {
+  .alfinix-chat-dock {
+    padding: 10px 24px 16px 24px;
+  }
+}
+
+.alfinix-composer-shell {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-end;
+  gap: 6px;
+  width: 100%;
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 7px 7px 7px 8px;
+  border-radius: 28px;
+  background-color: #16161e;
+  border: 1px solid #2d2d3b;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  position: relative;
+}
+
+.alfinix-composer-shell:focus-within {
+  border-color: #3987FF;
+  box-shadow: 0 0 0 2px rgba(57, 135, 255, 0.2), 0 8px 28px rgba(0, 0, 0, 0.45);
+}
+
+.alfinix-composer-input {
+  flex: 1 1 0%;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  color: #ffffff;
+  font-size: 15px;
+  line-height: 1.45;
+  padding: 9px 6px;
+  resize: none;
+  max-height: 160px;
+  outline: none;
+}
+
+.alfinix-composer-input::placeholder {
+  color: #8f8fa4;
+}
+
+.alfinix-plus-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #232330;
+  color: #ffffff;
+  border: 1px solid #343446;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.alfinix-plus-btn:hover {
+  background-color: #2f2f40;
+}
+
+.alfinix-plus-menu {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 0;
+  min-width: 220px;
+  padding: 6px;
+  border-radius: 16px;
+  background-color: #16161e;
+  border: 1px solid #303042;
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.65);
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.alfinix-plus-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background-color: transparent;
+  color: #f4f4f8;
+  border: 0;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  transition: background-color 0.15s ease;
+}
+
+.alfinix-plus-menu-item:hover {
+  background-color: #242433;
+  color: #ffffff;
+}
+
+.alfinix-mic-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #262634;
+  color: #ffffff;
+  border: 1px solid #3c3c52;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.alfinix-mic-btn:hover:not(:disabled) {
+  background-color: #323244;
+  border-color: #3987FF;
+}
+
+.alfinix-mic-btn.recording {
+  background-color: #dc2626;
+  border-color: #f87171;
+  color: #ffffff;
+}
+
+.alfinix-live-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #0d9488 0%, #3987FF 100%);
+  color: #ffffff;
+  border: 1px solid rgba(32, 214, 194, 0.5);
+  box-shadow: 0 4px 16px rgba(32, 214, 194, 0.28);
+  flex-shrink: 0;
+  transition: filter 0.15s ease, transform 0.15s ease;
+}
+
+.alfinix-live-btn:hover {
+  filter: brightness(1.1);
+}
+
+.alfinix-send-btn {
+  background: linear-gradient(135deg, #3987FF 0%, #925CFF 100%);
+  color: #ffffff;
+  border: 0;
+  box-shadow: 0 4px 16px rgba(57, 135, 255, 0.34);
+  flex-shrink: 0;
+}
+
+.alfinix-send-btn:hover:not(:disabled) {
+  box-shadow: 0 6px 22px rgba(146, 92, 255, 0.48);
+  filter: brightness(1.06);
+}
+
+.alfinix-send-btn:disabled {
+  background: #232330;
+  color: #71718a;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Crisp readable Markdown typography */
 .alfinix-prose {
   font-size: 0.955rem;
   line-height: 1.72;
-  color: #1E293B;
-}
-
-.dark .alfinix-prose {
-  color: #E8ECF8;
+  color: #ECECF5;
 }
 
 .alfinix-prose p {
@@ -97,18 +583,11 @@
 .alfinix-prose h3,
 .alfinix-prose h4 {
   font-family: var(--font-display);
-  color: #0F172A;
+  color: #FFFFFF;
   font-weight: 600;
   margin-top: 1.2rem;
   margin-bottom: 0.5rem;
   line-height: 1.32;
-}
-
-.dark .alfinix-prose h1,
-.dark .alfinix-prose h2,
-.dark .alfinix-prose h3,
-.dark .alfinix-prose h4 {
-  color: #F5F7FF;
 }
 
 .alfinix-prose h1 { font-size: 1.35rem; }
@@ -128,27 +607,17 @@
 }
 
 .alfinix-prose strong {
-  color: #0F172A;
+  color: #FFFFFF;
   font-weight: 600;
-}
-
-.dark .alfinix-prose strong {
-  color: #F5F7FF;
 }
 
 .alfinix-prose blockquote {
   margin: 0.8rem 0;
   padding: 0.7rem 1rem;
   border-radius: 0.85rem;
-  background: rgba(57, 135, 255, 0.06);
+  background: rgba(57, 135, 255, 0.1);
   border-left: 3px solid #3987FF;
-  color: #334155;
-}
-
-.dark .alfinix-prose blockquote {
-  background: rgba(57, 135, 255, 0.08);
-  border-left: 3px solid #3987FF;
-  color: #C7D0E4;
+  color: #D2D8EC;
 }
 
 .alfinix-prose table {
@@ -161,48 +630,29 @@
 .alfinix-prose th,
 .alfinix-prose td {
   padding: 0.55rem 0.75rem;
-  border: 1px solid rgba(139, 168, 224, 0.24);
+  border: 1px solid rgba(161, 161, 181, 0.22);
   text-align: left;
 }
 
-.dark .alfinix-prose th,
-.dark .alfinix-prose td {
-  border-color: rgba(139, 168, 224, 0.14);
-}
-
 .alfinix-prose th {
-  background: rgba(57, 135, 255, 0.08);
-  color: #0F172A;
+  background: rgba(57, 135, 255, 0.14);
+  color: #FFFFFF;
   font-weight: 600;
 }
 
-.dark .alfinix-prose th {
-  background: rgba(57, 135, 255, 0.12);
-  color: #F5F7FF;
-}
-
 .alfinix-prose a {
-  color: #2563EB;
+  color: #20D6C2;
   text-decoration: underline;
   text-underline-offset: 2px;
-}
-
-.dark .alfinix-prose a {
-  color: #20D6C2;
 }
 
 .alfinix-prose :not(pre) > code {
   font-family: var(--font-mono);
   font-size: 0.84em;
-  background: rgba(57, 135, 255, 0.1);
-  color: #1D4ED8;
+  background: rgba(57, 135, 255, 0.18);
+  color: #93C5FD;
   padding: 0.14em 0.42em;
   border-radius: 0.4rem;
-}
-
-.dark .alfinix-prose :not(pre) > code {
-  background: rgba(57, 135, 255, 0.16);
-  color: #93C5FD;
 }
 
 /* Smooth lightweight animations (compositor-only) */
@@ -252,17 +702,6 @@
 
 .alfinix-wave-ring {
   animation: alfinix-wave-pulse 3.2s ease-in-out infinite;
-}
-
-/* Subtle ambient glow utilities */
-.alfinix-send-btn {
-  background: linear-gradient(135deg, #3987FF 0%, #925CFF 100%);
-  box-shadow: 0 4px 16px rgba(57, 135, 255, 0.32);
-}
-
-.alfinix-send-btn:hover:not(:disabled) {
-  box-shadow: 0 6px 22px rgba(146, 92, 255, 0.44);
-  filter: brightness(1.06);
 }
 
 @media (prefers-reduced-motion: reduce) {

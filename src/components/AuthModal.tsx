@@ -16,24 +16,37 @@ interface AuthModalProps {
   open: boolean;
   onClose: () => void;
   language: Language;
-  initialMode?: 'signin' | 'signup';
+  initialMode?: 'signin' | 'signup' | 'reset';
+  founderHint?: boolean;
+  onSuccess?: () => void;
 }
 
 type Mode = 'signin' | 'signup' | 'reset';
 
-export function AuthModal({ open, onClose, language, initialMode = 'signin' }: AuthModalProps) {
+export function AuthModal({
+  open,
+  onClose,
+  language,
+  initialMode = 'signin',
+  founderHint = false,
+  onSuccess,
+}: AuthModalProps) {
   const t = getText(language);
-  const [mode, setMode] = useState<Mode>('signin');
+  const [mode, setMode] = useState<Mode>(initialMode);
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+
+  useEffect(() => {
+    if (open) {
+      setMode(initialMode);
+      setError('');
+      setInfo('');
+    }
+  }, [open, initialMode]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
-
-  useEffect(() => {
-    if (open) setMode(initialMode);
-  }, [open, initialMode]);
 
   if (!open) return null;
 
@@ -69,6 +82,7 @@ export function AuthModal({ open, onClose, language, initialMode = 'signin' }: A
     try {
       await signInWithPopup(auth, googleProvider);
       onClose();
+      onSuccess?.();
     } catch (err) {
       setError(formatAuthError(err));
     } finally {
@@ -85,12 +99,14 @@ export function AuthModal({ open, onClose, language, initialMode = 'signin' }: A
       if (mode === 'signin') {
         await signInWithEmailAndPassword(auth, email.trim(), password);
         onClose();
+        onSuccess?.();
       } else if (mode === 'signup') {
         const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
         if (displayName.trim()) {
           await updateProfile(cred.user, { displayName: displayName.trim().slice(0, 80) });
         }
         onClose();
+        onSuccess?.();
       } else {
         await sendPasswordResetEmail(auth, email.trim());
         setInfo(t.auth.resetSent);
@@ -109,26 +125,43 @@ export function AuthModal({ open, onClose, language, initialMode = 'signin' }: A
       aria-modal="true"
       aria-label={mode === 'signup' ? t.auth.createAccount : t.auth.signIn}
     >
-      <div className="w-full max-w-md rounded-3xl bg-white dark:bg-[#151B2B] border border-slate-200 dark:border-[#8BA8E0]/[0.16] p-6 sm:p-7 relative shadow-2xl">
+      <div
+        className="w-full max-w-md rounded-3xl p-6 sm:p-7 relative shadow-2xl"
+        style={{
+          backgroundColor: '#16161e',
+          border: '1px solid #2e2e3d',
+          color: '#ffffff',
+        }}
+      >
         <button
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="absolute top-4 right-4 p-2 rounded-lg text-slate-400 dark:text-[#A6AEC0] hover:text-slate-900 dark:hover:text-[#F5F7FF] hover:bg-slate-100 dark:hover:bg-[#8BA8E0]/[0.08] transition-colors"
+          className="alfinix-icon-btn absolute top-4 right-4"
         >
           <X className="w-4 h-4" />
         </button>
 
         <div className="mb-6">
-          <AlfanixLogo size={36} showWordmark />
-          <h2 className="mt-4 font-display text-2xl font-semibold text-slate-900 dark:text-[#F5F7FF]">
-            {mode === 'signin'
-              ? t.auth.signIn
-              : mode === 'signup'
-                ? t.auth.createAccount
-                : t.auth.forgotPassword}
+          <AlfanixLogo size={36} showWordmark forceLightText />
+          <h2 className="mt-4 font-display text-2xl font-semibold text-white">
+            {founderHint && mode === 'signin'
+              ? language === 'sw'
+                ? 'Kuingia kwa Mwanzilishi'
+                : 'Founder Login'
+              : mode === 'signin'
+                ? t.auth.signIn
+                : mode === 'signup'
+                  ? t.auth.createAccount
+                  : t.auth.forgotPassword}
           </h2>
-          <p className="mt-1 text-sm text-slate-600 dark:text-[#A6AEC0]">{t.tagline}</p>
+          <p className="mt-1 text-sm" style={{ color: '#a1a1b5' }}>
+            {founderHint && mode === 'signin'
+              ? language === 'sw'
+                ? 'Ingia na akaunti rasmi ya msimamizi ili kufungua Dashibodi ya Mwanzilishi.'
+                : 'Sign in with the verified administrator account to access Founder Console.'
+              : t.tagline}
+          </p>
         </div>
 
         <button

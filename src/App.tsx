@@ -62,10 +62,8 @@ import { SettingsView } from './components/SettingsView';
 import { AdminConsoleView } from './components/AdminConsoleView';
 import { DirectMessagesView } from './components/DirectMessagesView';
 import { LiveVoiceOverlay, type LiveVoiceTranscriptTurn } from './components/LiveVoiceOverlay';
-
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-}
+import { PWAInstallButton } from './components/PWAInstallButton';
+import { OfflineIndicator } from './components/OfflineIndicator';
 
 export default function App() {
   const [authReady, setAuthReady] = useState(false);
@@ -96,8 +94,8 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [authInitialMode, setAuthInitialMode] = useState<'signin' | 'signup'>('signin');
-  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [authModalMode, setAuthModalMode] = useState<'signin' | 'signup'>('signin');
+  const [founderLoginHint, setFounderLoginHint] = useState(false);
   const [settings, setSettings] = useState<PlatformSettings>(DEFAULT_PLATFORM_SETTINGS);
   const [keyConfigured, setKeyConfigured] = useState<boolean | null>(null);
 
@@ -111,14 +109,22 @@ export default function App() {
   const [imageInitialPrompt, setImageInitialPrompt] = useState('');
   const [unreadDirectCount, setUnreadDirectCount] = useState(0);
   const [liveVoiceOpen, setLiveVoiceOpen] = useState(false);
+  const [installBarDismissed, setInstallBarDismissed] = useState(() => {
+    try {
+      return localStorage.getItem('alfinix_install_bar_dismissed') === '1';
+    } catch {
+      return false;
+    }
+  });
 
   const t = getText(language);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
+    document.documentElement.classList.toggle('light', theme === 'light');
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', theme === 'dark' ? '#101522' : '#F4F6FB');
+      meta.setAttribute('content', theme === 'dark' ? '#0b0b0f' : '#F4F6FB');
     }
     try {
       localStorage.setItem('alfinix_theme', theme);
@@ -182,15 +188,6 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const handleBeforeInstallPrompt = (event: Event) => {
-      event.preventDefault();
-      setInstallPrompt(event as BeforeInstallPromptEvent);
-    };
-    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-    return () => window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-  }, []);
-
-  useEffect(() => {
     if (!firebaseUser) {
       setUnreadDirectCount(0);
       return;
@@ -216,15 +213,6 @@ export default function App() {
     setToolMode('general');
     setView('chat');
     setSidebarOpen(false);
-  };
-
-  const handleInstallApp = async () => {
-    if (!installPrompt) {
-      window.alert('To install ALFINIX, use your browser menu and choose “Install app” or “Add to home screen”.');
-      return;
-    }
-    await installPrompt.prompt();
-    setInstallPrompt(null);
   };
 
   const handleSelectChat = async (thread: ChatThread) => {
@@ -318,49 +306,74 @@ export default function App() {
   const activeNavLabel = allViews.find((n) => n.id === view)?.label || 'ALFINIX AI';
   const announcement = language === 'sw' ? settings.announcementSw : settings.announcementEn;
 
+  const openAuth = (mode: 'signin' | 'signup', isFounderFlow = false) => {
+    setAuthModalMode(mode);
+    setFounderLoginHint(isFounderFlow);
+    setAuthModalOpen(true);
+  };
+
+  const handleFounderClick = () => {
+    if (firebaseUser) {
+      setView('admin');
+      setSidebarOpen(false);
+      return;
+    }
+    openAuth('signin', true);
+  };
+
+  const handleDismissInstallBar = () => {
+    setInstallBarDismissed(true);
+    try {
+      localStorage.setItem('alfinix_install_bar_dismissed', '1');
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
   return (
-    <div className="h-[100dvh] w-full flex bg-[#F4F6FB] dark:bg-[#101522] text-slate-900 dark:text-[#F5F7FF] overflow-hidden transition-colors duration-200">
+    <div className="alfinix-shell">
       {/* Mobile Sidebar Backdrop */}
       {sidebarOpen && (
         <button
           type="button"
           aria-label="Close menu"
           onClick={() => setSidebarOpen(false)}
-          className="fixed inset-0 z-30 bg-[#0A0E18]/65 backdrop-blur-[2px] lg:hidden"
+          className="alfinix-sidebar-backdrop"
         />
       )}
 
-      {/* Collapsible Left Sidebar (#151B2B Charcoal Navy) */}
+      {/* Collapsible Left Sidebar (#111117 — hidden on mobile, opens via hamburger) */}
       <aside
-        className={`fixed lg:static inset-y-0 left-0 z-40 shrink-0 bg-white dark:bg-[#151B2B] border-r border-slate-200/80 dark:border-[#8BA8E0]/[0.12] flex flex-col transition-all duration-200 ease-out overflow-hidden ${
-          sidebarOpen ? 'translate-x-0 w-[264px]' : '-translate-x-full lg:translate-x-0'
-        } ${sidebarCollapsed ? 'lg:w-0 lg:border-r-0 lg:pointer-events-none' : 'lg:w-[264px]'}`}
+        className={`alfinix-sidebar ${sidebarOpen ? 'alfinix-sidebar-open' : ''} ${
+          sidebarCollapsed ? 'alfinix-sidebar-collapsed' : ''
+        }`}
       >
         <div className="w-[264px] h-full flex flex-col">
-          {/* Top Brand + Collapse Row */}
-          <div className="h-14 px-3.5 flex items-center justify-between shrink-0">
+          {/* Top Brand + Collapse/Close Row */}
+          <div className="h-14 px-3.5 flex items-center justify-between shrink-0" style={{ borderBottom: '1px solid #1f1f2a' }}>
             <button
               type="button"
               onClick={handleNewChat}
-              className="flex items-center px-1.5 py-1 rounded-xl hover:bg-slate-100 dark:hover:bg-white/[0.05] transition-colors"
+              className="alfinix-nav-btn"
+              style={{ width: 'auto', padding: '4px 6px' }}
             >
-              <AlfanixLogo size={27} showWordmark />
+              <AlfanixLogo size={26} showWordmark forceLightText />
             </button>
-            <div className="flex items-center gap-0.5">
+            <div className="flex items-center gap-1">
               <button
                 type="button"
                 onClick={() => setSidebarCollapsed(true)}
                 title={language === 'sw' ? 'Funga menyu' : 'Collapse sidebar'}
                 aria-label="Collapse sidebar"
-                className="hidden lg:flex p-2 rounded-lg text-slate-500 dark:text-[#A6AEC0] hover:text-slate-900 dark:hover:text-[#F5F7FF] hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors"
+                className="alfinix-icon-btn alfinix-desktop-only"
               >
-                <PanelLeftClose className="w-[18px] h-[18px]" />
+                <PanelLeftClose className="w-4 h-4" />
               </button>
               <button
                 type="button"
                 onClick={() => setSidebarOpen(false)}
                 aria-label="Close sidebar"
-                className="p-2 rounded-lg text-slate-500 dark:text-[#A6AEC0] hover:text-slate-900 dark:hover:text-[#F5F7FF] lg:hidden"
+                className="alfinix-icon-btn alfinix-mobile-only"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -368,19 +381,20 @@ export default function App() {
           </div>
 
           {/* Primary New Chat CTA */}
-          <div className="px-3 pb-2 shrink-0">
+          <div className="p-3 shrink-0">
             <button
               type="button"
               onClick={handleNewChat}
-              className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-[#3987FF]/12 to-[#925CFF]/12 dark:from-[#3987FF]/18 dark:to-[#925CFF]/18 hover:from-[#3987FF]/22 hover:to-[#925CFF]/24 border border-[#3987FF]/25 dark:border-[#3987FF]/30 text-sm font-medium text-slate-900 dark:text-[#F5F7FF] transition-all"
+              className="alfinix-hdr-btn w-full justify-start"
+              style={{ height: '40px', fontSize: '13px', padding: '0 12px', gap: '8px' }}
             >
-              <SquarePen className="w-4 h-4 text-[#3987FF] shrink-0" />
+              <SquarePen className="w-4 h-4 shrink-0" style={{ color: '#3987FF' }} />
               <span>{t.newChat}</span>
             </button>
           </div>
 
           {/* Explore AI, Images, Videos, Voice Links */}
-          <nav className="px-2.5 space-y-0.5 shrink-0" aria-label="Workspace navigation">
+          <nav className="px-2.5 space-y-1 shrink-0" aria-label="Workspace navigation">
             {primaryLinks.map((item) => {
               const Icon = item.icon;
               const active = view === item.id;
@@ -392,11 +406,7 @@ export default function App() {
                     setView(item.id);
                     setSidebarOpen(false);
                   }}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[0.875rem] transition-all ${
-                    active
-                      ? 'bg-slate-100 dark:bg-white/[0.08] text-slate-950 dark:text-[#F5F7FF] font-medium border border-slate-200/70 dark:border-[#8BA8E0]/15'
-                      : 'text-slate-600 dark:text-[#A6AEC0] hover:text-slate-950 dark:hover:text-[#F5F7FF] hover:bg-slate-100/80 dark:hover:bg-white/[0.045] border border-transparent'
-                  }`}
+                  className={`alfinix-nav-btn ${active ? 'alfinix-nav-btn-active' : ''}`}
                 >
                   <Icon className={`w-4 h-4 shrink-0 ${active ? item.color : ''}`} />
                   <span className="truncate whitespace-nowrap">{item.label}</span>
@@ -406,33 +416,34 @@ export default function App() {
           </nav>
 
           {/* Scrollable Chat History */}
-          <div className="mt-4 pt-3 border-t border-slate-200/70 dark:border-[#8BA8E0]/[0.1] flex-1 flex flex-col min-h-0 px-2.5">
+          <div className="mt-4 pt-3 flex-1 flex flex-col min-h-0 px-2.5" style={{ borderTop: '1px solid #1f1f2a' }}>
             <div className="px-2 mb-1.5 flex items-center justify-between">
-              <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400 dark:text-[#A6AEC0]/70">
+              <span className="text-[11px] font-medium uppercase tracking-wider" style={{ color: '#8f8fa4' }}>
                 {language === 'sw' ? 'Historia' : 'Chat History'}
               </span>
             </div>
 
             {chats.length > 3 && (
               <div className="relative mb-2 shrink-0">
-                <Search className="w-3.5 h-3.5 text-slate-400 dark:text-[#A6AEC0]/70 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2" style={{ color: '#8f8fa4' }} />
                 <input
                   type="text"
                   value={chatSearch}
                   onChange={(e) => setChatSearch(e.target.value)}
                   placeholder={t.searchChats}
-                  className="w-full rounded-lg bg-slate-100 dark:bg-[#101522] border border-slate-200 dark:border-[#8BA8E0]/[0.12] pl-8 pr-2.5 py-1.5 text-xs text-slate-900 dark:text-[#F5F7FF] placeholder:text-slate-400 dark:placeholder:text-[#A6AEC0]/60 focus:border-[#3987FF]/60 focus:outline-none"
+                  className="w-full rounded-lg pl-8 pr-2.5 py-1.5 text-xs text-white focus:outline-none"
+                  style={{ backgroundColor: '#0b0b0f', border: '1px solid #2b2b38' }}
                 />
               </div>
             )}
 
-            <div className="flex-1 overflow-y-auto space-y-0.5 pb-2">
+            <div className="flex-1 overflow-y-auto space-y-1 pb-2">
               {!firebaseUser ? (
-                <p className="px-2.5 py-2 text-xs text-slate-500 dark:text-[#A6AEC0]/75 leading-relaxed">
+                <p className="px-2.5 py-2 text-xs leading-relaxed" style={{ color: '#8f8fa4' }}>
                   {t.signInPrompt}
                 </p>
               ) : filteredChats.length === 0 ? (
-                <p className="px-2.5 py-2 text-xs text-slate-500 dark:text-[#A6AEC0]/75">
+                <p className="px-2.5 py-2 text-xs" style={{ color: '#8f8fa4' }}>
                   {t.noChats}
                 </p>
               ) : (
@@ -442,10 +453,8 @@ export default function App() {
                   return (
                     <div
                       key={chat.id}
-                      className={`group flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[0.83rem] transition-colors ${
-                        isActive
-                          ? 'bg-[#3987FF]/12 dark:bg-[#3987FF]/16 text-slate-950 dark:text-[#F5F7FF] font-medium'
-                          : 'text-slate-600 dark:text-[#A6AEC0] hover:bg-slate-100 dark:hover:bg-white/[0.045] hover:text-slate-950 dark:hover:text-[#F5F7FF]'
+                      className={`group flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[0.83rem] ${
+                        isActive ? 'alfinix-nav-btn-active' : ''
                       }`}
                     >
                       {isEditing ? (
@@ -460,13 +469,15 @@ export default function App() {
                             }}
                             autoFocus
                             maxLength={120}
-                            className="flex-1 min-w-0 bg-white dark:bg-[#101522] border border-[#3987FF]/60 rounded px-1.5 py-0.5 text-xs text-slate-900 dark:text-[#F5F7FF] focus:outline-none"
+                            className="flex-1 min-w-0 rounded px-1.5 py-0.5 text-xs text-white focus:outline-none"
+                            style={{ backgroundColor: '#0b0b0f', border: '1px solid #3987FF' }}
                           />
                           <button
                             type="button"
                             onClick={() => void handleSaveRename(chat.id)}
                             aria-label={t.chat.saveTitle}
-                            className="p-0.5 text-[#20D6C2]"
+                            className="alfinix-icon-btn"
+                            style={{ padding: '2px', border: 0, backgroundColor: 'transparent', color: '#20D6C2' }}
                           >
                             <Check className="w-3.5 h-3.5" />
                           </button>
@@ -476,7 +487,8 @@ export default function App() {
                           <button
                             type="button"
                             onClick={() => void handleSelectChat(chat)}
-                            className="flex-1 min-w-0 text-left truncate py-0.5"
+                            className="flex-1 min-w-0 text-left truncate py-0.5 text-white"
+                            style={{ background: 'transparent', border: 0 }}
                           >
                             {chat.title}
                           </button>
@@ -487,7 +499,8 @@ export default function App() {
                               setEditingTitle(chat.title);
                             }}
                             aria-label={t.chat.rename}
-                            className="p-1 opacity-0 group-hover:opacity-100 text-slate-400 hover:text-[#3987FF] transition-opacity"
+                            className="p-1 opacity-70 hover:opacity-100"
+                            style={{ background: 'transparent', border: 0, color: '#a1a1b5' }}
                           >
                             <Pencil className="w-3 h-3" />
                           </button>
@@ -495,7 +508,8 @@ export default function App() {
                             type="button"
                             onClick={() => void handleDeleteChat(chat.id)}
                             aria-label={t.chat.delete}
-                            className="p-1 opacity-0 group-hover:opacity-100 text-slate-400 hover:text-rose-400 transition-opacity"
+                            className="p-1 opacity-70 hover:opacity-100"
+                            style={{ background: 'transparent', border: 0, color: '#f87171' }}
                           >
                             <Trash2 className="w-3 h-3" />
                           </button>
@@ -508,8 +522,8 @@ export default function App() {
             </div>
           </div>
 
-          {/* Footer Utilities & Profile */}
-          <div className="p-2.5 border-t border-slate-200/70 dark:border-[#8BA8E0]/[0.1] space-y-0.5 shrink-0">
+          {/* Footer Utilities, Language/Theme & Profile */}
+          <div className="p-2.5 space-y-1 shrink-0" style={{ borderTop: '1px solid #1f1f2a' }}>
             {utilityLinks.map((item) => {
               const Icon = item.icon;
               const active = view === item.id;
@@ -521,16 +535,13 @@ export default function App() {
                     setView(item.id);
                     setSidebarOpen(false);
                   }}
-                  className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-[0.82rem] transition-colors ${
-                    active
-                      ? 'bg-slate-100 dark:bg-white/[0.08] text-slate-950 dark:text-[#F5F7FF] font-medium'
-                      : 'text-slate-600 dark:text-[#A6AEC0] hover:text-slate-950 dark:hover:text-[#F5F7FF] hover:bg-slate-100/80 dark:hover:bg-white/[0.045]'
-                  }`}
+                  className={`alfinix-nav-btn ${active ? 'alfinix-nav-btn-active' : ''}`}
+                  style={{ fontSize: '0.82rem', padding: '7px 11px' }}
                 >
                   <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#3987FF]' : item.id === 'messages' ? 'text-[#20D6C2]' : ''}`} />
                   <span className="truncate whitespace-nowrap flex-1 text-left">{item.label}</span>
                   {item.badge && item.badge > 0 ? (
-                    <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[#20D6C2] text-[#0A0E18] text-[10px] font-bold tabular-nums shrink-0">
+                    <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold shrink-0" style={{ backgroundColor: '#20D6C2', color: '#0b0b0f' }}>
                       {item.badge > 99 ? '99+' : item.badge}
                     </span>
                   ) : null}
@@ -538,179 +549,200 @@ export default function App() {
               );
             })}
 
-            <div className="grid grid-cols-2 gap-1 pt-2">
+            {/* Language + Theme Quick Row inside sidebar */}
+            <div className="flex items-center gap-1.5 pt-1.5 px-1">
               <button
                 type="button"
-                disabled={!authReady}
-                onClick={() => {
-                  setAuthInitialMode('signin');
-                  setAuthModalOpen(true);
-                  setSidebarOpen(false);
-                }}
-                className="rounded-lg border border-slate-200 dark:border-[#8BA8E0]/20 px-2 py-2 text-xs font-medium text-slate-700 dark:text-[#D5DCF0] hover:bg-slate-100 dark:hover:bg-white/[0.06] disabled:opacity-50"
+                onClick={() => handleLanguageChange(language === 'en' ? 'sw' : 'en')}
+                className="alfinix-hdr-btn flex-1 justify-center"
               >
-                Login
+                {language === 'en' ? 'Kiswahili (SW)' : 'English (EN)'}
               </button>
               <button
                 type="button"
-                disabled={!authReady}
-                onClick={() => {
-                  setAuthInitialMode('signup');
-                  setAuthModalOpen(true);
-                  setSidebarOpen(false);
-                }}
-                className="rounded-lg bg-[#3987FF] px-2 py-2 text-xs font-semibold text-white hover:bg-[#2876ED] disabled:opacity-50"
+                onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+                title={theme === 'dark' ? t.theme.switchToLight : t.theme.switchToDark}
+                aria-label={theme === 'dark' ? t.theme.switchToLight : t.theme.switchToDark}
+                className="alfinix-icon-btn"
               >
-                Sign up
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setView('admin');
-                  setSidebarOpen(false);
-                }}
-                className="rounded-lg border border-slate-200 dark:border-[#8BA8E0]/20 px-2 py-2 text-xs font-medium text-slate-700 dark:text-[#D5DCF0] hover:bg-slate-100 dark:hover:bg-white/[0.06]"
-              >
-                Founder Login
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleInstallApp()}
-                className="rounded-lg border border-slate-200 dark:border-[#8BA8E0]/20 px-2 py-2 text-xs font-medium text-slate-700 dark:text-[#D5DCF0] hover:bg-slate-100 dark:hover:bg-white/[0.06]"
-              >
-                Install App
+                {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
               </button>
             </div>
 
-            <div className="pt-1.5">
-              {firebaseUser && profile ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setView('settings');
-                    setSidebarOpen(false);
-                  }}
-                  className="w-full flex items-center gap-2.5 p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-white/[0.05] transition-colors text-left"
-                >
-                  {profile.photoURL ? (
-                    <img
-                      src={profile.photoURL}
-                      alt={profile.displayName}
-                      referrerPolicy="no-referrer"
-                      className="w-8 h-8 rounded-full object-cover shrink-0 border border-[#8BA8E0]/20"
-                    />
-                  ) : (
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#3987FF] to-[#925CFF] flex items-center justify-center text-xs font-semibold text-white shrink-0">
-                      {(profile.displayName || 'A').charAt(0).toUpperCase()}
-                    </div>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs font-medium text-slate-900 dark:text-[#F5F7FF] truncate">
-                      {profile.displayName}
-                    </p>
-                    <p className="text-[11px] text-slate-500 dark:text-[#A6AEC0] capitalize">
-                      {profile.plan}
-                    </p>
+            {firebaseUser && profile && (
+              <button
+                type="button"
+                onClick={() => {
+                  setView('settings');
+                  setSidebarOpen(false);
+                }}
+                className="alfinix-nav-btn mt-1"
+                style={{ padding: '8px' }}
+              >
+                {profile.photoURL ? (
+                  <img
+                    src={profile.photoURL}
+                    alt={profile.displayName}
+                    referrerPolicy="no-referrer"
+                    className="w-7 h-7 rounded-full object-cover shrink-0"
+                    style={{ border: '1px solid #30303f' }}
+                  />
+                ) : (
+                  <div className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold text-white shrink-0" style={{ background: 'linear-gradient(135deg,#3987FF,#925CFF)' }}>
+                    {(profile.displayName || 'A').charAt(0).toUpperCase()}
                   </div>
-                </button>
-              ) : null}
-            </div>
+                )}
+                <div className="min-w-0 flex-1 text-left">
+                  <p className="text-xs font-medium text-white truncate">{profile.displayName}</p>
+                  <p className="text-[11px] capitalize" style={{ color: '#a1a1b5' }}>{profile.plan}</p>
+                </div>
+              </button>
+            )}
           </div>
         </div>
       </aside>
 
-      {/* Main Content Area (#101522 Midnight Navy) */}
-      <div className="flex-1 flex flex-col min-w-0 min-h-0">
-        {/* Clean Minimal Top Bar */}
-        <header
-          className={`h-14 px-3 sm:px-5 flex items-center justify-between gap-3 shrink-0 bg-[#F4F6FB]/90 dark:bg-[#101522]/90 backdrop-blur-md z-10 ${
-            view !== 'chat' ? 'border-b border-slate-200/80 dark:border-[#8BA8E0]/[0.1]' : ''
-          }`}
-        >
-          <div className="flex items-center gap-2 min-w-0">
+      {/* Main Content Area (#0b0b0f) */}
+      <div className="alfinix-main">
+        {/* Single-Row Header: ALFINIX AI left | Install App / Login / Sign up / Founder Login right (NO wrap on mobile) */}
+        <header className="alfinix-header">
+          <div className="alfinix-header-left">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open menu"
-              className="p-2 rounded-lg text-slate-600 dark:text-[#A6AEC0] hover:text-slate-900 dark:hover:text-[#F5F7FF] hover:bg-slate-200/60 dark:hover:bg-white/[0.06] lg:hidden shrink-0"
+              className="alfinix-icon-btn alfinix-mobile-only"
+              style={{ padding: '6px' }}
             >
-              <Menu className="w-5 h-5" />
+              <Menu className="w-4 h-4" />
             </button>
 
             {sidebarCollapsed && (
-              <div className="hidden lg:flex items-center gap-1">
+              <div className="alfinix-desktop-only items-center gap-1">
                 <button
                   type="button"
                   onClick={() => setSidebarCollapsed(false)}
                   title={language === 'sw' ? 'Fungua menyu' : 'Expand sidebar'}
                   aria-label="Expand sidebar"
-                  className="p-2 rounded-lg text-[#A6AEC0] hover:text-[#F5F7FF] hover:bg-slate-200/60 dark:hover:bg-white/[0.06] transition-colors"
+                  className="alfinix-icon-btn"
                 >
-                  <PanelLeftOpen className="w-[18px] h-[18px]" />
+                  <PanelLeftOpen className="w-4 h-4" />
                 </button>
                 <button
                   type="button"
                   onClick={handleNewChat}
                   title={t.newChat}
                   aria-label={t.newChat}
-                  className="p-2 rounded-lg text-[#A6AEC0] hover:text-[#F5F7FF] hover:bg-slate-200/60 dark:hover:bg-white/[0.06] transition-colors"
+                  className="alfinix-icon-btn"
                 >
-                  <SquarePen className="w-[18px] h-[18px]" />
+                  <SquarePen className="w-4 h-4" />
                 </button>
               </div>
             )}
 
-            <span className="font-display text-base font-semibold text-slate-900 dark:text-[#F5F7FF] truncate whitespace-nowrap">
-              {view === 'chat' ? (
-                <>
-                  ALFINIX{' '}
-                  <span className="bg-gradient-to-r from-[#3987FF] via-[#925CFF] to-[#20D6C2] bg-clip-text text-transparent">
-                    AI
-                  </span>
-                </>
-              ) : (
-                activeNavLabel
-              )}
-            </span>
+            <button
+              type="button"
+              onClick={handleNewChat}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              style={{ background: 'transparent', border: 0, padding: 0, color: '#ffffff' }}
+            >
+              <span className="font-display text-[13px] sm:text-base font-bold tracking-tight text-white whitespace-nowrap">
+                {view === 'chat' ? (
+                  <>
+                    ALFINIX <span style={{ color: '#3987FF' }}>AI</span>
+                  </>
+                ) : (
+                  activeNavLabel
+                )}
+              </span>
+            </button>
           </div>
 
-          <div className="flex items-center gap-1 shrink-0">
-            <button
-              type="button"
-              onClick={() => handleLanguageChange(language === 'en' ? 'sw' : 'en')}
-              title={language === 'en' ? 'Switch to Kiswahili' : 'Badili kwenda Kiingereza'}
-              className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-[#A6AEC0] hover:text-slate-900 dark:hover:text-[#F5F7FF] hover:bg-slate-200/60 dark:hover:bg-white/[0.06] transition-colors"
-            >
-              {language === 'en' ? 'SW' : 'EN'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
-              title={theme === 'dark' ? t.theme.switchToLight : t.theme.switchToDark}
-              aria-label={theme === 'dark' ? t.theme.switchToLight : t.theme.switchToDark}
-              className="p-2 rounded-lg text-slate-600 dark:text-[#A6AEC0] hover:text-slate-900 dark:hover:text-[#F5F7FF] hover:bg-slate-200/60 dark:hover:bg-white/[0.06] transition-colors"
-            >
-              {theme === 'dark' ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}
-            </button>
+          <div className="alfinix-header-right">
+            <PWAInstallButton language={language} variant="header" />
+
+            {!firebaseUser ? (
+              <>
+                <button
+                  type="button"
+                  disabled={!authReady}
+                  onClick={() => openAuth('signin', false)}
+                  className="alfinix-hdr-btn"
+                >
+                  Login
+                </button>
+                <button
+                  type="button"
+                  disabled={!authReady}
+                  onClick={() => openAuth('signup', false)}
+                  className="alfinix-hdr-btn alfinix-hdr-btn-primary"
+                >
+                  Sign up
+                </button>
+                <button
+                  type="button"
+                  disabled={!authReady}
+                  onClick={handleFounderClick}
+                  className="alfinix-hdr-btn alfinix-hdr-btn-founder"
+                >
+                  Founder Login
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={handleFounderClick}
+                  className="alfinix-hdr-btn alfinix-hdr-btn-founder"
+                >
+                  {isAdmin ? 'Admin' : 'Founder Login'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setView('settings');
+                    setSidebarOpen(false);
+                  }}
+                  className="alfinix-hdr-btn"
+                >
+                  {(profile?.displayName || 'Account').split(' ')[0]}
+                </button>
+              </>
+            )}
           </div>
         </header>
 
+        {/* Dismissible Install App Bar */}
+        {!installBarDismissed && (
+          <PWAInstallButton
+            language={language}
+            variant="bar"
+            onDismissBar={handleDismissInstallBar}
+          />
+        )}
+
         {/* Optional Admin Announcement */}
         {announcement && (
-          <div className="px-4 sm:px-6 py-2 bg-[#3987FF]/12 border-b border-[#3987FF]/20 text-xs text-blue-800 dark:text-blue-200 text-center">
+          <div
+            className="px-4 py-1.5 text-xs text-center"
+            style={{ backgroundColor: '#132038', borderBottom: '1px solid rgba(57,135,255,0.25)', color: '#bfdbfe' }}
+          >
             {announcement}
           </div>
         )}
 
         {/* Missing Key Alert */}
         {keyConfigured === false && (
-          <div className="px-4 sm:px-6 py-2 bg-amber-500/12 border-b border-amber-400/25 text-xs text-amber-800 dark:text-amber-200 text-center">
+          <div
+            className="px-4 py-1.5 text-xs text-center"
+            style={{ backgroundColor: '#2c1f0e', borderBottom: '1px solid rgba(245,158,11,0.35)', color: '#fde68a' }}
+          >
             Live AI service key is not configured on the server yet. Add it in server secrets to enable responses.
           </div>
         )}
 
         {/* Active View */}
-        <main className="flex-1 min-h-0 overflow-hidden">
+        <main className="flex-1 min-h-0 overflow-hidden" style={{ backgroundColor: '#0b0b0f' }}>
           {view === 'chat' && (
             <ChatView
               language={language}
@@ -736,6 +768,10 @@ export default function App() {
               }}
               onOpenAuth={() => setAuthModalOpen(true)}
               onOpenImageStudioWithPrompt={handleOpenImageStudioWithPrompt}
+              onOpenVoiceStudio={() => {
+                setView('voice');
+                setSidebarOpen(false);
+              }}
               onOpenLiveVoice={() => setLiveVoiceOpen(true)}
               initialPrompt={initialPrompt}
               onClearInitialPrompt={() => setInitialPrompt('')}
@@ -843,10 +879,22 @@ export default function App() {
 
       <AuthModal
         open={authModalOpen}
-        onClose={() => setAuthModalOpen(false)}
+        onClose={() => {
+          setAuthModalOpen(false);
+          setFounderLoginHint(false);
+        }}
         language={language}
-        initialMode={authInitialMode}
+        initialMode={authModalMode}
+        founderHint={founderLoginHint}
+        onSuccess={() => {
+          if (founderLoginHint) {
+            setView('admin');
+            setSidebarOpen(false);
+          }
+        }}
       />
+
+      <OfflineIndicator />
 
       <LiveVoiceOverlay
         open={liveVoiceOpen}
