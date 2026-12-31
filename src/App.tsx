@@ -8,6 +8,7 @@ import {
   Image as ImageIcon,
   Info,
   Menu,
+  MessageCircle,
   Mic,
   Moon,
   PanelLeftClose,
@@ -24,6 +25,7 @@ import {
 import { auth } from './lib/firebase';
 import {
   checkIsAdminUser,
+  createChatThread,
   DEFAULT_PLATFORM_SETTINGS,
   deleteChatThread,
   ensureUserProfile,
@@ -31,6 +33,8 @@ import {
   listChatMessages,
   listUserChats,
   renameChatThread,
+  saveChatMessage,
+  subscribeDirectThread,
   updateUserPreferences,
 } from './lib/firestoreService';
 import { fetchHealth } from './lib/apiClient';
@@ -56,6 +60,8 @@ import { PlansBillingView } from './components/PlansBillingView';
 import { AboutView } from './components/AboutView';
 import { SettingsView } from './components/SettingsView';
 import { AdminConsoleView } from './components/AdminConsoleView';
+import { DirectMessagesView } from './components/DirectMessagesView';
+import { LiveVoiceOverlay, type LiveVoiceTranscriptTurn } from './components/LiveVoiceOverlay';
 
 export default function App() {
   const [authReady, setAuthReady] = useState(false);
@@ -97,6 +103,8 @@ export default function App() {
   const [editingTitle, setEditingTitle] = useState('');
   const [initialPrompt, setInitialPrompt] = useState('');
   const [imageInitialPrompt, setImageInitialPrompt] = useState('');
+  const [unreadDirectCount, setUnreadDirectCount] = useState(0);
+  const [liveVoiceOpen, setLiveVoiceOpen] = useState(false);
 
   const t = getText(language);
 
@@ -166,6 +174,19 @@ export default function App() {
     return () => unsub();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (!firebaseUser) {
+      setUnreadDirectCount(0);
+      return;
+    }
+    const unsub = subscribeDirectThread(
+      firebaseUser.uid,
+      (thread) => setUnreadDirectCount(thread?.unreadForUser || 0),
+      () => setUnreadDirectCount(0)
+    );
+    return () => unsub();
+  }, [firebaseUser]);
 
   const handleLanguageChange = (nextLang: Language) => {
     setLanguage(nextLang);
@@ -253,7 +274,8 @@ export default function App() {
     { id: 'voice', label: t.nav.voice, icon: Mic, color: 'text-[#3987FF]' },
   ];
 
-  const utilityLinks: Array<{ id: AppView; label: string; icon: typeof Settings }> = [
+  const utilityLinks: Array<{ id: AppView; label: string; icon: typeof Settings; badge?: number }> = [
+    { id: 'messages', label: t.nav.messages, icon: MessageCircle, badge: unreadDirectCount },
     { id: 'plans', label: t.nav.plans, icon: CreditCard },
     { id: 'settings', label: t.nav.settings, icon: Settings },
     { id: 'about', label: t.nav.about, icon: Info },
@@ -481,8 +503,13 @@ export default function App() {
                       : 'text-slate-600 dark:text-[#A6AEC0] hover:text-slate-950 dark:hover:text-[#F5F7FF] hover:bg-slate-100/80 dark:hover:bg-white/[0.045]'
                   }`}
                 >
-                  <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#3987FF]' : ''}`} />
-                  <span className="truncate whitespace-nowrap">{item.label}</span>
+                  <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#3987FF]' : item.id === 'messages' ? 'text-[#20D6C2]' : ''}`} />
+                  <span className="truncate whitespace-nowrap flex-1 text-left">{item.label}</span>
+                  {item.badge && item.badge > 0 ? (
+                    <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[#20D6C2] text-[#0A0E18] text-[10px] font-bold tabular-nums shrink-0">
+                      {item.badge > 99 ? '99+' : item.badge}
+                    </span>
+                  ) : null}
                 </button>
               );
             })}
@@ -654,13 +681,18 @@ export default function App() {
                 setView('voice');
                 setSidebarOpen(false);
               }}
+              onOpenLiveVoice={() => setLiveVoiceOpen(true)}
               initialPrompt={initialPrompt}
               onClearInitialPrompt={() => setInitialPrompt('')}
             />
           )}
 
           {view === 'voice' && (
-            <VoiceStudioView language={language} userId={firebaseUser?.uid || null} />
+            <VoiceStudioView
+              language={language}
+              userId={firebaseUser?.uid || null}
+              onOpenLiveVoice={() => setLiveVoiceOpen(true)}
+            />
           )}
 
           {view === 'images' && (
@@ -731,12 +763,22 @@ export default function App() {
             />
           )}
 
+          {view === 'messages' && (
+            <DirectMessagesView
+              language={language}
+              userId={firebaseUser?.uid || null}
+              profile={profile}
+              onOpenAuth={() => setAuthModalOpen(true)}
+            />
+          )}
+
           {view === 'about' && <AboutView language={language} />}
 
           {view === 'admin' && (
             <AdminConsoleView
               isAdmin={isAdmin}
               adminUid={firebaseUser?.uid || null}
+              adminName={profile?.displayName || 'Alfan Mudi · ALFINIX Team'}
               settings={settings}
               onSettingsUpdated={setSettings}
             />
@@ -748,6 +790,97 @@ export default function App() {
         open={authModalOpen}
         onClose={() => setAuthModalOpen(false)}
         language={language}
+      />
+
+      <LiveVoiceOverlay
+        open={liveVoiceOpen}
+        language={language}
+        onLanguageChange={handleLanguageChange}
+        userId={firebaseUser?.uid || null}
+        onClose={() => setLiveVoiceOpen(false)}
+        onSyncTranscript={(voiceTurns: LiveVoiceTranscriptTurn[]) => {
+          if (voiceTurns.length === 0) return;
+          const baseTitle = voiceTurns[0].userText.replace(/\s+/g, ' ').slice(0, 64) || 'Live Voice Chat';
+          const uid = firebaseUser?.uid || null;
+
+          void (async () => {
+            let thread = activeChat;
+            let threadId = thread?.id || `local-live-${Date.now()}`;
+            let isNew = false;
+
+            if (uid && !thread) {
+              try {
+                thread = await createChatThread(uid, baseTitle, language, toolMode);
+                threadId = thread.id;
+                isNew = true;
+                setActiveChat(thread);
+                setChats((prev) => [thread as ChatThread, ...prev.filter((c) => c.id !== threadId)]);
+              } catch {
+                // Keep turns locally even if persistence fails
+              }
+            }
+
+            const newMsgs: ChatMessage[] = [];
+            voiceTurns.forEach((turn, idx) => {
+              newMsgs.push({
+                id: `lv-u-${Date.now()}-${idx}`,
+                ownerId: uid || 'guest',
+                chatId: threadId,
+                role: 'user',
+                content: turn.userText,
+                model: 'user',
+                attachmentNames: [],
+              });
+              if (turn.aiText) {
+                newMsgs.push({
+                  id: `lv-a-${Date.now()}-${idx}`,
+                  ownerId: uid || 'guest',
+                  chatId: threadId,
+                  role: 'assistant',
+                  content: turn.aiText,
+                  model: 'ALFINIX Live Voice',
+                  attachmentNames: [],
+                });
+              }
+            });
+
+            setMessages((prev) => [...prev, ...newMsgs]);
+
+            if (uid && thread) {
+              let runningCount = messages.length;
+              for (const m of newMsgs) {
+                runningCount += 1;
+                void saveChatMessage(
+                  uid,
+                  threadId,
+                  m.role,
+                  m.content,
+                  m.model,
+                  [],
+                  {
+                    title: isNew && runningCount === 1 ? baseTitle : undefined,
+                    messageCount: runningCount,
+                  }
+                ).catch(() => {});
+              }
+              const lastMsg = newMsgs[newMsgs.length - 1];
+              setChats((prev) => {
+                const updated = prev.map((c) =>
+                  c.id === threadId
+                    ? {
+                        ...c,
+                        title: isNew ? baseTitle : c.title,
+                        lastMessagePreview: lastMsg.content.replace(/\s+/g, ' ').slice(0, 140),
+                        messageCount: runningCount,
+                      }
+                    : c
+                );
+                const target = updated.find((c) => c.id === threadId);
+                return target ? [target, ...updated.filter((c) => c.id !== threadId)] : updated;
+              });
+            }
+          })();
+        }}
       />
     </div>
   );

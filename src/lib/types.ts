@@ -11,6 +11,7 @@ export type AppView =
   | 'plans'
   | 'settings'
   | 'profile'
+  | 'messages'
   | 'about'
   | 'admin';
 
@@ -132,4 +133,27 @@ export interface HealthStatus {
     videoGenerateRequiresPaidKey: boolean;
     paymentsNotice: string;
   };
+}
+
+export interface DirectThread {
+  userId: string;
+  displayName: string;
+  photoURL: string;
+  lastMessagePreview: string;
+  lastSenderRole: 'user' | 'admin';
+  status: 'open' | 'resolved';
+  unreadForAdmin: number;
+  unreadForUser: number;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface DirectMessage {
+  id: string;
+  userId: string;
+  senderUid: string;
+  senderRole: 'user' | 'admin';
+  senderName: string;
+  text: string;
+  createdAt?: unknown;
 }

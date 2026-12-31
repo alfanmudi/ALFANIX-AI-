@@ -6,6 +6,7 @@ import {
   getDocs,
   increment,
   limit,
+  onSnapshot,
   orderBy,
   query,
   serverTimestamp,
@@ -13,12 +14,15 @@ import {
   updateDoc,
   where,
   writeBatch,
+  type Unsubscribe,
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from './firebase';
 import { ADMIN_EMAIL } from './i18n';
 import type {
   ChatMessage,
   ChatThread,
+  DirectMessage,
+  DirectThread,
   Language,
   MediaGenerationLog,
   PlanTier,
@@ -478,5 +482,178 @@ export async function adminSavePlatformSettings(
     });
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+// Real-time direct messaging (User <-> Founder/Admin)
+export function subscribeDirectThread(
+  userId: string,
+  onData: (thread: DirectThread | null) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const ref = doc(db, 'directThreads', userId);
+  return onSnapshot(
+    ref,
+    (snap) => {
+      onData(snap.exists() ? (snap.data() as DirectThread) : null);
+    },
+    (err) => {
+      console.error('Direct thread listener error:', err);
+      onError?.(err);
+    }
+  );
+}
+
+export function subscribeDirectMessages(
+  userId: string,
+  onData: (messages: DirectMessage[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const q = query(
+    collection(db, 'directThreads', userId, 'messages'),
+    where('userId', '==', userId),
+    orderBy('createdAt', 'asc'),
+    limit(100)
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      onData(
+        snap.docs.map((d) => ({
+          id: d.id,
+          ...(d.data() as Omit<DirectMessage, 'id'>),
+        }))
+      );
+    },
+    (err) => {
+      console.error('Direct messages listener error:', err);
+      onError?.(err);
+    }
+  );
+}
+
+export function subscribeAllDirectThreads(
+  onData: (threads: DirectThread[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const q = query(
+    collection(db, 'directThreads'),
+    orderBy('updatedAt', 'desc'),
+    limit(50)
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      onData(snap.docs.map((d) => d.data() as DirectThread));
+    },
+    (err) => {
+      console.error('Admin direct threads listener error:', err);
+      onError?.(err);
+    }
+  );
+}
+
+export async function sendDirectMessage(params: {
+  threadUserId: string;
+  threadDisplayName: string;
+  threadPhotoURL: string;
+  senderUid: string;
+  senderRole: 'user' | 'admin';
+  senderName: string;
+  text: string;
+}): Promise<string> {
+  const cleanText = clamp(params.text, 4000);
+  if (!cleanText) {
+    throw new Error('Message cannot be empty.');
+  }
+
+  const threadRef = doc(db, 'directThreads', params.threadUserId);
+  const msgRef = doc(collection(db, 'directThreads', params.threadUserId, 'messages'));
+  const path = `directThreads/${params.threadUserId}/messages/${msgRef.id}`;
+  const preview = clamp(cleanText.replace(/\s+/g, ' '), 240);
+  const safeDisplayName = clamp(params.threadDisplayName || 'ALFINIX Member', 80);
+  const safePhoto = clamp(params.threadPhotoURL || '', 500);
+  const safeSenderName = clamp(params.senderName || (params.senderRole === 'admin' ? 'ALFINIX Team' : safeDisplayName), 80);
+
+  try {
+    const existingSnap = await getDoc(threadRef);
+    const batch = writeBatch(db);
+
+    if (!existingSnap.exists()) {
+      batch.set(threadRef, {
+        userId: params.threadUserId,
+        displayName: safeDisplayName,
+        photoURL: safePhoto,
+        lastMessagePreview: preview,
+        lastSenderRole: params.senderRole,
+        status: 'open',
+        unreadForAdmin: params.senderRole === 'user' ? 1 : 0,
+        unreadForUser: params.senderRole === 'admin' ? 1 : 0,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } else if (params.senderRole === 'user') {
+      batch.update(threadRef, {
+        displayName: safeDisplayName,
+        photoURL: safePhoto,
+        lastMessagePreview: preview,
+        lastSenderRole: 'user',
+        status: 'open',
+        unreadForAdmin: increment(1),
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      batch.update(threadRef, {
+        lastMessagePreview: preview,
+        lastSenderRole: 'admin',
+        status: 'open',
+        unreadForUser: increment(1),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    batch.set(msgRef, {
+      userId: params.threadUserId,
+      senderUid: params.senderUid,
+      senderRole: params.senderRole,
+      senderName: safeSenderName,
+      text: cleanText,
+      createdAt: serverTimestamp(),
+    });
+
+    await batch.commit();
+    return msgRef.id;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+export async function markDirectThreadRead(
+  threadUserId: string,
+  readerRole: 'user' | 'admin'
+): Promise<void> {
+  const field = readerRole === 'user' ? 'unreadForUser' : 'unreadForAdmin';
+  try {
+    await updateDoc(doc(db, 'directThreads', threadUserId), {
+      [field]: 0,
+      updatedAt: serverTimestamp(),
+    });
+  } catch {
+    // Non-fatal read receipt update
+  }
+}
+
+export async function setDirectThreadStatus(
+  threadUserId: string,
+  status: 'open' | 'resolved'
+): Promise<void> {
+  const path = `directThreads/${threadUserId}`;
+  try {
+    await updateDoc(doc(db, 'directThreads', threadUserId), {
+      status,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, path);
   }
 }

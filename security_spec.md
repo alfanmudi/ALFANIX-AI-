@@ -8,6 +8,7 @@
 - Only the bootstrapped verified admin (`alfanmudi02@gmail.com` with `email_verified == true`) or members of `/admins/{uid}` can read the admin directory, edit platform settings, manage user plans/credits, or approve/cancel orders.
 - All timestamps (`createdAt`, `updatedAt`) are strictly bound to `request.time`.
 - All document IDs are strictly validated against `^[a-zA-Z0-9_\-]+$` with `<= 128` characters.
+- Direct messages between users and founder/admin live in `/directThreads/{userId}` and `/directThreads/{userId}/messages/{messageId}` with zero raw email PII. Users can only read/write their own thread as `senderRole: 'user'`; only verified admins can list all threads, resolve threads, or send messages with `senderRole: 'admin'`.
 
 ## 2. Adversarial Payloads Blocked
 1. Self-escalation on user create (`role: "admin"`).
@@ -22,3 +23,6 @@
 10. Cross-user PII read on `/users/{otherUid}/private/contact`.
 11. Unbounded `attachmentNames` array (`size() > 5`).
 12. Non-admin mutation of `/platformSettings/config`.
+13. User impersonating founder inside `/directThreads/{userId}/messages` (`senderRole: "admin"`).
+14. Cross-user read/list of `/directThreads/{otherUid}` or its messages.
+15. Direct message creation with oversized body (`text.size() > 4000`) or orphaned parent thread (missing `directThreads/{userId}`).

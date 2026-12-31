@@ -4,9 +4,11 @@ import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import path from 'path';
 import fs from 'fs';
+import http from 'http';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
-import { GoogleGenAI } from '@google/genai';
+import { WebSocketServer, WebSocket } from 'ws';
+import { GoogleGenAI, Modality, type LiveServerMessage } from '@google/genai';
 import { initializeApp, getApps, getApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { createServer as createViteServer } from 'vite';
@@ -59,12 +61,23 @@ const mediaBetaAi = new GoogleGenAI({
   },
 });
 
+const liveAi = new GoogleGenAI({
+  apiKey,
+  apiVersion: 'v1beta',
+  httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+});
+
+const LIVE_VOICE_ALLOWLIST = new Set(['Kore', 'Puck', 'Charon', 'Fenrir', 'Zephyr']);
+const MAX_CONCURRENT_LIVE_SESSIONS = 15;
+let activeLiveVoiceSessions = 0;
+
 // Lightweight server-side runtime counters (non-persistent, admin-only endpoint).
 const serverMetrics = {
   startedAt: new Date().toISOString(),
   chatRequests: 0,
   voiceTranscribeRequests: 0,
   voiceSpeakRequests: 0,
+  liveVoiceSessions: 0,
   imageGenerateRequests: 0,
   imageEditRequests: 0,
   imageAnalyzeRequests: 0,
@@ -394,6 +407,7 @@ app.get('/api/health', (_req, res) => {
       chat: 'ALFINIX Core',
       voiceTranscribe: 'ALFINIX Voice',
       voiceSpeak: 'ALFINIX Voice',
+      liveVoice: 'ALFINIX Live Voice',
       imageAnalysis: 'ALFINIX Vision',
       imageGenerate: 'ALFINIX Image',
       videoGenerate: 'ALFINIX Video',
@@ -1015,6 +1029,277 @@ app.all('/api/*', (_req, res) => {
   res.status(404).json({ error: 'API route not found.' });
 });
 
+function buildLiveVoiceInstruction(lang: 'en' | 'sw'): string {
+  const spokenStyle =
+    lang === 'sw'
+      ? `\n\nMuongozo wa Mazungumzo ya Sauti ya Moja kwa Moja:
+- Unazungumza na mtumiaji moja kwa moja kwa sauti. Jibu kwa ufupi, uwazi, joto na mtiririko wa asili wa mazungumzo ya binadamu.
+- Usitumie alama za Markdown kama nyota (**), hashtag (#), au orodha ndefu zisizofaa kwa kusomwa kwa sauti.
+- Zungumza Kiswahili fasaha mtumiaji akizungumza Kiswahili, na Kiingereza fasaha akizungumza Kiingereza.
+- Kuwa tayari kukatizwa wakati wowote na endelea na mazungumzo kwa kawaida.`
+      : `\n\nReal-Time Live Voice Conversation Guidelines:
+- You are speaking directly with the user in a live two-way voice conversation. Keep responses natural, warm, intelligent, concise, and conversational.
+- Avoid markdown symbols (no asterisks, hashtags, bullet characters, or code blocks unless specifically requested).
+- Match the user's language fluently — respond in English if they speak English, or fluent Kiswahili if they speak Kiswahili.
+- Expect natural interruptions and conversational turn-taking.`;
+  return `${FOUNDER_IDENTITY_DIRECTIVE[lang]}${spokenStyle}`;
+}
+
+function attachLiveVoiceWebSocket(httpServer: http.Server): void {
+  const liveWss = new WebSocketServer({
+    noServer: true,
+    maxPayload: 256 * 1024,
+  });
+
+  httpServer.on('upgrade', (req, socket, head) => {
+    let pathname = '';
+    try {
+      const parsed = new URL(req.url || '/', 'http://localhost');
+      pathname = parsed.pathname;
+    } catch {
+      return;
+    }
+
+    if (pathname !== '/api/live-voice') {
+      // Leave Vite internal WebSocket upgrades untouched.
+      return;
+    }
+
+    liveWss.handleUpgrade(req, socket, head, (ws) => {
+      liveWss.emit('connection', ws, req);
+    });
+  });
+
+  liveWss.on('connection', (clientWs, req) => {
+    const safeSend = (payload: Record<string, unknown>) => {
+      if (clientWs.readyState === WebSocket.OPEN) {
+        try {
+          clientWs.send(JSON.stringify(payload));
+        } catch {
+          // Ignore send errors on closing sockets
+        }
+      }
+    };
+
+    const currentKey = process.env.GEMINI_API_KEY || '';
+    if (!currentKey || currentKey === 'MY_GEMINI_API_KEY') {
+      safeSend({
+        type: 'error',
+        code: 'KEY_MISSING',
+        message: 'Live voice service key is not configured on the server yet.',
+      });
+      clientWs.close(1011, 'Service key missing');
+      return;
+    }
+
+    if (activeLiveVoiceSessions >= MAX_CONCURRENT_LIVE_SESSIONS) {
+      safeSend({
+        type: 'error',
+        code: 'BUSY',
+        message: 'Live voice capacity is temporarily full. Please try again in a moment.',
+      });
+      clientWs.close(1013, 'Capacity reached');
+      return;
+    }
+
+    let lang: 'en' | 'sw' = 'en';
+    let voice = 'Kore';
+    try {
+      const parsedUrl = new URL(req.url || '/api/live-voice', 'http://localhost');
+      if (parsedUrl.searchParams.get('lang') === 'sw') lang = 'sw';
+      const requestedVoice = parsedUrl.searchParams.get('voice') || 'Kore';
+      if (LIVE_VOICE_ALLOWLIST.has(requestedVoice)) voice = requestedVoice;
+    } catch {
+      // Keep safe defaults
+    }
+
+    activeLiveVoiceSessions += 1;
+    serverMetrics.liveVoiceSessions += 1;
+
+    let closed = false;
+    let liveSession: Awaited<ReturnType<typeof liveAi.live.connect>> | null = null;
+    let idleTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const cleanup = () => {
+      if (closed) return;
+      closed = true;
+      activeLiveVoiceSessions = Math.max(0, activeLiveVoiceSessions - 1);
+      if (idleTimer) {
+        clearTimeout(idleTimer);
+        idleTimer = null;
+      }
+      if (liveSession) {
+        try {
+          liveSession.close();
+        } catch {
+          // Already closed
+        }
+        liveSession = null;
+      }
+      if (clientWs.readyState === WebSocket.OPEN || clientWs.readyState === WebSocket.CONNECTING) {
+        try {
+          clientWs.close();
+        } catch {
+          // Ignore close errors
+        }
+      }
+    };
+
+    const resetIdleTimer = () => {
+      if (idleTimer) clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => {
+        safeSend({
+          type: 'error',
+          code: 'IDLE_TIMEOUT',
+          message:
+            lang === 'sw'
+              ? 'Mazungumzo ya sauti yamefungwa kwa sababu ya kutokuwepo shughuli.'
+              : 'Live voice session closed after inactivity.',
+        });
+        cleanup();
+      }, 12 * 60 * 1000);
+    };
+
+    resetIdleTimer();
+    safeSend({ type: 'status', phase: 'connecting' });
+
+    liveAi.live
+      .connect({
+        model: 'gemini-4-live',
+        config: {
+          responseModalities: [Modality.AUDIO],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: voice },
+            },
+          },
+          inputAudioTranscription: {},
+          outputAudioTranscription: {},
+          systemInstruction: buildLiveVoiceInstruction(lang),
+        },
+        callbacks: {
+          onopen: () => {
+            if (closed) return;
+            safeSend({ type: 'ready', lang, voice });
+          },
+          onmessage: (message: LiveServerMessage) => {
+            if (closed) return;
+            resetIdleTimer();
+            const sc = message.serverContent as
+              | (LiveServerMessage['serverContent'] & {
+                  interimInputTranscription?: { text?: string };
+                })
+              | undefined;
+            if (!sc) return;
+
+            if (sc.interrupted) {
+              safeSend({ type: 'interrupted' });
+            }
+            if (sc.interimInputTranscription?.text) {
+              safeSend({
+                type: 'interimInputTranscript',
+                text: sc.interimInputTranscription.text,
+              });
+            }
+            if (sc.inputTranscription?.text) {
+              safeSend({
+                type: 'inputTranscript',
+                text: sc.inputTranscription.text,
+              });
+            }
+            if (sc.outputTranscription?.text) {
+              safeSend({
+                type: 'outputTranscript',
+                text: sc.outputTranscription.text,
+              });
+            }
+            if (sc.modelTurn?.parts) {
+              for (const part of sc.modelTurn.parts) {
+                const audioData = part.inlineData?.data;
+                if (typeof audioData === 'string' && audioData.length > 0) {
+                  safeSend({ type: 'audio', data: audioData });
+                }
+              }
+            }
+            if (sc.turnComplete) {
+              safeSend({ type: 'turnComplete' });
+            }
+          },
+          onerror: (err: unknown) => {
+            if (closed) return;
+            serverMetrics.errors += 1;
+            const classified = classifyGeminiError(err, 'voice');
+            safeSend({
+              type: 'error',
+              code: classified.code,
+              message: classified.message,
+            });
+            cleanup();
+          },
+          onclose: () => {
+            if (closed) return;
+            safeSend({ type: 'closed' });
+            cleanup();
+          },
+        },
+      })
+      .then((session) => {
+        if (closed) {
+          try {
+            session.close();
+          } catch {
+            // Ignore
+          }
+          return;
+        }
+        liveSession = session;
+      })
+      .catch((err) => {
+        if (closed) return;
+        serverMetrics.errors += 1;
+        const classified = classifyGeminiError(err, 'voice');
+        safeSend({
+          type: 'error',
+          code: classified.code,
+          message: classified.message,
+        });
+        cleanup();
+      });
+
+    clientWs.on('message', (raw) => {
+      if (closed || !liveSession) return;
+      resetIdleTimer();
+      try {
+        const msg = JSON.parse(raw.toString()) as {
+          type?: string;
+          data?: string;
+          text?: string;
+        };
+        if (msg.type === 'audio' && typeof msg.data === 'string' && msg.data.length > 0) {
+          liveSession.sendRealtimeInput({
+            audio: {
+              data: msg.data,
+              mimeType: 'audio/pcm;rate=16000',
+            },
+          });
+        } else if (msg.type === 'text' && typeof msg.text === 'string' && msg.text.trim()) {
+          liveSession.sendClientContent({
+            turns: [{ role: 'user', parts: [{ text: msg.text.trim().slice(0, 4000) }] }],
+            turnComplete: true,
+          });
+        } else if (msg.type === 'end') {
+          cleanup();
+        }
+      } catch {
+        // Ignore malformed client frames without crashing session
+      }
+    });
+
+    clientWs.on('close', cleanup);
+    clientWs.on('error', cleanup);
+  });
+}
+
 async function startServer() {
   if (!IS_PROD) {
     const vite = await createViteServer({
@@ -1030,7 +1315,10 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  const httpServer = http.createServer(app);
+  attachLiveVoiceWebSocket(httpServer);
+
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`ALFINIX AI server listening on http://localhost:${PORT}`);
   });
 }

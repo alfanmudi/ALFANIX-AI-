@@ -123,6 +123,38 @@
         "updatedBy": { "type": "string", "maxLength": 128 }
       },
       "required": ["maintenanceMode", "freeImageCredits", "freeVideoCredits", "proPriceUsd", "premiumPriceUsd", "announcementEn", "announcementSw", "updatedAt", "updatedBy"]
+    },
+    "DirectThread": {
+      "title": "DirectThread",
+      "description": "Real-time 1-to-1 direct conversation metadata between a user and verified ALFINIX AI founder administration (no raw email PII).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "lastMessagePreview": { "type": "string", "maxLength": 240 },
+        "lastSenderRole": { "type": "string", "enum": ["user", "admin"] },
+        "status": { "type": "string", "enum": ["open", "resolved"] },
+        "unreadForAdmin": { "type": "integer" },
+        "unreadForUser": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "photoURL", "lastMessagePreview", "lastSenderRole", "status", "unreadForAdmin", "unreadForUser", "createdAt", "updatedAt"]
+    },
+    "DirectMessage": {
+      "title": "DirectMessage",
+      "description": "Individual message inside a direct user-to-founder conversation thread.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderRole": { "type": "string", "enum": ["user", "admin"] },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "senderUid", "senderRole", "senderName", "text", "createdAt"]
     }
   },
   "firestore": {
@@ -157,6 +189,14 @@
     "/platformSettings/{settingId}": {
       "schema": { "$ref": "PlatformSettings" },
       "description": "Global platform configuration controlled by authorized admins."
+    },
+    "/directThreads/{userId}": {
+      "schema": { "$ref": "DirectThread" },
+      "description": "Direct messaging thread metadata between a user and verified founder administration."
+    },
+    "/directThreads/{userId}/messages/{messageId}": {
+      "schema": { "$ref": "DirectMessage" },
+      "description": "Messages inside a direct user-to-founder conversation thread."
     }
   }
 }

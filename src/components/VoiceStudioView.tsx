@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertCircle, Mic, MicOff, Square, Volume2 } from 'lucide-react';
+import { AlertCircle, AudioLines, Mic, MicOff, Square, Volume2 } from 'lucide-react';
 import { streamChatCompletion, synthesizeSpeech, transcribeAudio } from '../lib/apiClient';
 import { incrementUserUsage } from '../lib/firestoreService';
 import { getText } from '../lib/i18n';
@@ -8,6 +8,7 @@ import type { Language } from '../lib/types';
 interface VoiceStudioViewProps {
   language: Language;
   userId: string | null;
+  onOpenLiveVoice?: () => void;
 }
 
 type VoicePhase = 'idle' | 'listening' | 'transcribing' | 'thinking' | 'speaking';
@@ -28,7 +29,7 @@ const VOICES: Array<{ id: VoiceChoice; label: string; note: string }> = [
   { id: 'Zephyr', label: 'Zephyr', note: 'Soft & clear' },
 ];
 
-export function VoiceStudioView({ language, userId }: VoiceStudioViewProps) {
+export function VoiceStudioView({ language, userId, onOpenLiveVoice }: VoiceStudioViewProps) {
   const t = getText(language);
   const [phase, setPhase] = useState<VoicePhase>('idle');
   const [voice, setVoice] = useState<VoiceChoice>('Kore');
@@ -313,6 +314,27 @@ export function VoiceStudioView({ language, userId }: VoiceStudioViewProps) {
             <span>{t.voice.autoSpeak}</span>
           </label>
         </div>
+
+        {onOpenLiveVoice && (
+          <div className="rounded-2xl bg-gradient-to-r from-[#20D6C2]/12 via-[#3987FF]/14 to-[#925CFF]/14 border border-[#3987FF]/30 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-0.5">
+              <p className="font-display text-base font-semibold text-slate-900 dark:text-[#F5F7FF]">
+                {t.liveVoice.title}
+              </p>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-[#A6AEC0]">
+                {t.liveVoice.subtitle}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onOpenLiveVoice}
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold tracking-wider text-white bg-gradient-to-r from-[#20D6C2] via-[#3987FF] to-[#925CFF] shadow-[0_8px_24px_rgba(57,135,255,0.32)] hover:shadow-[0_10px_30px_rgba(32,214,194,0.4)] transition-all shrink-0"
+            >
+              <AudioLines className="w-4 h-4" />
+              <span>{t.liveVoice.buttonLabel}</span>
+            </button>
+          </div>
+        )}
 
         {/* Animated Audio Wave & Harmonic Orb Stage */}
         <div className="relative rounded-3xl overflow-hidden bg-white dark:bg-[#151B2B]/90 backdrop-blur-xl border border-slate-200 dark:border-[#8BA8E0]/[0.14] p-6 sm:p-10 flex flex-col items-center gap-7 shadow-lg">

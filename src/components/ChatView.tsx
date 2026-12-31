@@ -50,6 +50,7 @@ interface ChatViewProps {
   onOpenAuth: () => void;
   onOpenImageStudioWithPrompt: (prompt: string) => void;
   onOpenVoiceStudio: () => void;
+  onOpenLiveVoice: () => void;
   initialPrompt?: string;
   onClearInitialPrompt?: () => void;
 }
@@ -76,6 +77,7 @@ export function ChatView({
   onOpenAuth,
   onOpenImageStudioWithPrompt,
   onOpenVoiceStudio,
+  onOpenLiveVoice,
   initialPrompt,
   onClearInitialPrompt,
 }: ChatViewProps) {
@@ -609,7 +611,17 @@ export function ChatView({
               aria-label={t.chat.voiceMode}
               className="w-9 h-9 rounded-full flex items-center justify-center text-slate-500 dark:text-[#A6AEC0] hover:text-[#20D6C2] hover:bg-[#20D6C2]/12 transition-colors"
             >
-              <AudioLines className="w-[18px] h-[18px]" />
+              <Volume2 className="w-[18px] h-[18px]" />
+            </button>
+            <button
+              type="button"
+              onClick={onOpenLiveVoice}
+              title={t.liveVoice.buttonLabel}
+              aria-label={t.liveVoice.buttonLabel}
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-gradient-to-r from-[#20D6C2]/18 via-[#3987FF]/22 to-[#925CFF]/22 border border-[#20D6C2]/38 hover:border-[#20D6C2]/70 text-[11px] font-semibold tracking-wider text-slate-800 dark:text-[#F5F7FF] transition-all shrink-0"
+            >
+              <AudioLines className="w-3.5 h-3.5 text-[#20D6C2]" />
+              <span className="hidden sm:inline">{t.liveVoice.buttonLabel}</span>
             </button>
           </div>
 
@@ -713,6 +725,18 @@ export function ChatView({
             </div>
 
             {composerBlock}
+
+            {/* Prominent Real-Time Live Voice CTA */}
+            <button
+              type="button"
+              onClick={onOpenLiveVoice}
+              className="group relative inline-flex items-center gap-3 px-6 py-3 rounded-full text-sm font-semibold text-white bg-gradient-to-r from-[#20D6C2] via-[#3987FF] to-[#925CFF] shadow-[0_10px_34px_rgba(57,135,255,0.34)] hover:shadow-[0_14px_42px_rgba(32,214,194,0.42)] hover:-translate-y-0.5 transition-all"
+            >
+              <span className="relative flex items-center justify-center w-6 h-6 rounded-full bg-white/20">
+                <AudioLines className="w-4 h-4 text-white" />
+              </span>
+              <span className="tracking-wider">{t.liveVoice.buttonLabel}</span>
+            </button>
 
             {/* Lightweight Quick Suggestion Chips */}
             <div className="flex flex-wrap items-center justify-center gap-2.5">

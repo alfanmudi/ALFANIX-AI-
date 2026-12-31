@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   Bar,
   BarChart,
@@ -10,10 +10,13 @@ import {
 } from 'recharts';
 import {
   AlertCircle,
+  ArrowLeft,
   CheckCircle2,
   KeyRound,
   Lock,
+  MessageCircle,
   RefreshCw,
+  Send,
   Shield,
 } from 'lucide-react';
 import {
@@ -30,8 +33,15 @@ import {
   adminSavePlatformSettings,
   adminUpdateOrderStatus,
   adminUpdateUser,
+  markDirectThreadRead,
+  sendDirectMessage,
+  setDirectThreadStatus,
+  subscribeAllDirectThreads,
+  subscribeDirectMessages,
 } from '../lib/firestoreService';
 import type {
+  DirectMessage,
+  DirectThread,
   PlanTier,
   PlatformSettings,
   SubscriptionOrder,
@@ -41,15 +51,30 @@ import type {
 interface AdminConsoleViewProps {
   isAdmin: boolean;
   adminUid: string | null;
+  adminName?: string;
   settings: PlatformSettings;
   onSettingsUpdated: (next: PlatformSettings) => void;
 }
 
-type AdminTab = 'overview' | 'users' | 'orders' | 'settings';
+type AdminTab = 'overview' | 'users' | 'messages' | 'orders' | 'settings';
+
+function formatShortTime(ts: unknown): string {
+  if (!ts) return '';
+  const maybeTimestamp = ts as { toDate?: () => Date; seconds?: number };
+  const date =
+    typeof maybeTimestamp.toDate === 'function'
+      ? maybeTimestamp.toDate()
+      : typeof maybeTimestamp.seconds === 'number'
+        ? new Date(maybeTimestamp.seconds * 1000)
+        : null;
+  if (!date || Number.isNaN(date.getTime())) return '';
+  return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
 
 export function AdminConsoleView({
   isAdmin,
   adminUid,
+  adminName,
   settings,
   onSettingsUpdated,
 }: AdminConsoleViewProps) {
@@ -87,6 +112,18 @@ export function AdminConsoleView({
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+
+  // Direct messaging inbox state (only active after Founder Secret Gate unlocks)
+  const [threads, setThreads] = useState<DirectThread[]>([]);
+  const [activeThreadTarget, setActiveThreadTarget] = useState<{
+    userId: string;
+    displayName: string;
+    photoURL: string;
+  } | null>(null);
+  const [threadMessages, setThreadMessages] = useState<DirectMessage[]>([]);
+  const [replyDraft, setReplyDraft] = useState('');
+  const [sendingReply, setSendingReply] = useState(false);
+  const inboxBottomRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setDraft(settings);
@@ -138,6 +175,43 @@ export function AdminConsoleView({
       void loadAll(sessionToken);
     }
   }, [isAdmin, sessionToken, authStatus?.unlocked]);
+
+  useEffect(() => {
+    if (!isAdmin || !sessionToken || !authStatus?.unlocked) {
+      setThreads([]);
+      setActiveThreadTarget(null);
+      setThreadMessages([]);
+      return;
+    }
+    const unsub = subscribeAllDirectThreads(
+      (next) => setThreads(next),
+      (err) => setError(err.message)
+    );
+    return () => unsub();
+  }, [isAdmin, sessionToken, authStatus?.unlocked]);
+
+  useEffect(() => {
+    if (!isAdmin || !sessionToken || !authStatus?.unlocked || !activeThreadTarget) {
+      setThreadMessages([]);
+      return;
+    }
+    const targetId = activeThreadTarget.userId;
+    const matched = threads.find((th) => th.userId === targetId);
+    if (matched && matched.unreadForAdmin > 0) {
+      void markDirectThreadRead(targetId, 'admin');
+    }
+    const unsub = subscribeDirectMessages(
+      targetId,
+      (msgs) => setThreadMessages(msgs),
+      (err) => setError(err.message)
+    );
+    return () => unsub();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAdmin, sessionToken, authStatus?.unlocked, activeThreadTarget?.userId]);
+
+  useEffect(() => {
+    inboxBottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [threadMessages.length]);
 
   const handleBootstrapSecret = async (e: FormEvent) => {
     e.preventDefault();
@@ -204,6 +278,9 @@ export function AdminConsoleView({
     setOverview(null);
     setUsers([]);
     setOrders([]);
+    setThreads([]);
+    setActiveThreadTarget(null);
+    setThreadMessages([]);
     setAuthStatus((prev) => (prev ? { ...prev, unlocked: false } : null));
     setNotice('Founder console locked.');
   };
@@ -349,10 +426,57 @@ export function AdminConsoleView({
 
   const totalChats = users.reduce((sum, u) => sum + (u.chatCount || 0), 0);
   const totalVoice = users.reduce((sum, u) => sum + (u.voiceTurns || 0), 0);
+  const totalUnreadMessages = threads.reduce((sum, th) => sum + (th.unreadForAdmin || 0), 0);
   const pendingOrders = orders.filter((o) => o.status === 'pending_provider_setup');
   const approvedValue = orders
     .filter((o) => o.status === 'approved_manual')
     .reduce((sum, o) => sum + (o.amountUsd || 0), 0);
+
+  const activeThreadMeta = activeThreadTarget
+    ? threads.find((th) => th.userId === activeThreadTarget.userId) || null
+    : null;
+
+  const handleOpenUserChat = (target: { userId: string; displayName: string; photoURL: string }) => {
+    setActiveThreadTarget(target);
+    setTab('messages');
+    const matched = threads.find((th) => th.userId === target.userId);
+    if (matched && matched.unreadForAdmin > 0) {
+      void markDirectThreadRead(target.userId, 'admin');
+    }
+  };
+
+  const handleSendAdminReply = async (e?: FormEvent) => {
+    e?.preventDefault();
+    if (!adminUid || !activeThreadTarget || !replyDraft.trim() || sendingReply) return;
+    setSendingReply(true);
+    setError('');
+    try {
+      await sendDirectMessage({
+        threadUserId: activeThreadTarget.userId,
+        threadDisplayName: activeThreadTarget.displayName,
+        threadPhotoURL: activeThreadTarget.photoURL,
+        senderUid: adminUid,
+        senderRole: 'admin',
+        senderName: adminName || 'Alfan Mudi · ALFINIX Team',
+        text: replyDraft.trim(),
+      });
+      setReplyDraft('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to send reply.');
+    } finally {
+      setSendingReply(false);
+    }
+  };
+
+  const handleToggleThreadStatus = async (thread: DirectThread) => {
+    const nextStatus = thread.status === 'resolved' ? 'open' : 'resolved';
+    try {
+      await setDirectThreadStatus(thread.userId, nextStatus);
+      setNotice(`Conversation marked ${nextStatus}.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to update conversation status.');
+    }
+  };
 
   const planCounts = [
     { name: 'Free', count: users.filter((u) => u.plan === 'free').length },
@@ -448,18 +572,23 @@ export function AdminConsoleView({
         </div>
 
         <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-[#151B2B] border border-slate-200 dark:border-[#8BA8E0]/[0.12] overflow-x-auto max-w-full">
-          {(['overview', 'users', 'orders', 'settings'] as const).map((t) => (
+          {(['overview', 'users', 'messages', 'orders', 'settings'] as const).map((t) => (
             <button
               key={t}
               type="button"
               onClick={() => setTab(t)}
-              className={`px-4 py-2 rounded-lg text-xs font-medium capitalize whitespace-nowrap shrink-0 transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-medium capitalize whitespace-nowrap shrink-0 transition-colors ${
                 tab === t
                   ? 'bg-white dark:bg-[#3987FF]/20 text-[#2563EB] dark:text-[#F5F7FF] shadow-xs dark:shadow-none'
                   : 'text-slate-600 dark:text-[#A6AEC0] hover:text-slate-900 dark:hover:text-[#F5F7FF]'
               }`}
             >
-              {t}
+              <span>{t}</span>
+              {t === 'messages' && totalUnreadMessages > 0 && (
+                <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[#20D6C2] text-[#0A0E18] text-[10px] font-bold tabular-nums">
+                  {totalUnreadMessages > 99 ? '99+' : totalUnreadMessages}
+                </span>
+              )}
             </button>
           ))}
         </div>
@@ -644,6 +773,20 @@ export function AdminConsoleView({
                     <td className="px-4 py-3 text-right whitespace-nowrap space-x-2">
                       <button
                         type="button"
+                        onClick={() =>
+                          handleOpenUserChat({
+                            userId: u.uid,
+                            displayName: u.displayName,
+                            photoURL: u.photoURL || '',
+                          })
+                        }
+                        className="inline-flex items-center gap-1 text-xs font-medium text-[#3987FF] hover:underline"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        <span>Message</span>
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => void handleGrantCredits(u, 10, 0)}
                         className="text-xs font-medium text-[#2563EB] dark:text-[#20D6C2] hover:underline"
                       >
@@ -668,6 +811,218 @@ export function AdminConsoleView({
                 )}
               </tbody>
             </table>
+          </div>
+        )}
+
+        {tab === 'messages' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 rounded-2xl bg-white dark:bg-[#151B2B] border border-slate-200 dark:border-[#8BA8E0]/[0.12] overflow-hidden min-h-[520px] max-h-[68vh] shadow-xs">
+            {/* Thread List */}
+            <div
+              className={`lg:col-span-4 border-r border-slate-200 dark:border-[#8BA8E0]/[0.12] flex flex-col min-h-0 ${
+                activeThreadTarget ? 'hidden lg:flex' : 'flex'
+              }`}
+            >
+              <div className="px-4 py-3 border-b border-slate-200 dark:border-[#8BA8E0]/[0.1] flex items-center justify-between gap-2 shrink-0">
+                <h2 className="font-display text-sm font-semibold text-slate-900 dark:text-[#F5F7FF]">
+                  Direct Inbox ({threads.length})
+                </h2>
+                {totalUnreadMessages > 0 && (
+                  <span className="text-[11px] font-medium text-[#20D6C2]">
+                    {totalUnreadMessages} unread
+                  </span>
+                )}
+              </div>
+              <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-[#8BA8E0]/[0.08]">
+                {threads.map((th) => {
+                  const selected = activeThreadTarget?.userId === th.userId;
+                  return (
+                    <button
+                      key={th.userId}
+                      type="button"
+                      onClick={() =>
+                        handleOpenUserChat({
+                          userId: th.userId,
+                          displayName: th.displayName,
+                          photoURL: th.photoURL || '',
+                        })
+                      }
+                      className={`w-full text-left px-4 py-3 flex items-start gap-3 transition-colors ${
+                        selected
+                          ? 'bg-[#3987FF]/12 dark:bg-[#3987FF]/16'
+                          : 'hover:bg-slate-50 dark:hover:bg-[#8BA8E0]/[0.05]'
+                      }`}
+                    >
+                      {th.photoURL ? (
+                        <img
+                          src={th.photoURL}
+                          alt={th.displayName}
+                          referrerPolicy="no-referrer"
+                          className="w-9 h-9 rounded-full object-cover shrink-0 border border-[#8BA8E0]/20"
+                        />
+                      ) : (
+                        <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#3987FF] to-[#925CFF] flex items-center justify-center text-xs font-semibold text-white shrink-0">
+                          {(th.displayName || 'U').charAt(0).toUpperCase()}
+                        </div>
+                      )}
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-slate-900 dark:text-[#F5F7FF] truncate">
+                            {th.displayName}
+                          </span>
+                          <span className="text-[10px] text-slate-400 dark:text-[#A6AEC0]/70 tabular-nums shrink-0">
+                            {formatShortTime(th.updatedAt)}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-500 dark:text-[#A6AEC0] truncate">
+                          {th.lastSenderRole === 'admin' ? 'You: ' : ''}
+                          {th.lastMessagePreview || 'No messages yet'}
+                        </p>
+                        <div className="flex items-center gap-2 pt-0.5">
+                          <span
+                            className={`text-[10px] font-medium capitalize ${
+                              th.status === 'resolved'
+                                ? 'text-[#20D6C2]'
+                                : 'text-[#3987FF]'
+                            }`}
+                          >
+                            {th.status}
+                          </span>
+                          {th.unreadForAdmin > 0 && (
+                            <span className="inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-[#20D6C2] text-[#0A0E18] text-[10px] font-bold tabular-nums">
+                              {th.unreadForAdmin}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+                {threads.length === 0 && (
+                  <div className="p-6 text-center space-y-2">
+                    <MessageCircle className="w-7 h-7 text-[#3987FF]/60 mx-auto" />
+                    <p className="text-xs text-slate-500 dark:text-[#A6AEC0]">
+                      No direct conversations yet. You can start a chat from the Users tab.
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Active Conversation */}
+            <div
+              className={`lg:col-span-8 flex flex-col min-h-0 bg-[#F4F6FB]/60 dark:bg-[#101522]/60 ${
+                activeThreadTarget ? 'flex' : 'hidden lg:flex'
+              }`}
+            >
+              {activeThreadTarget ? (
+                <>
+                  <div className="px-4 py-3 border-b border-slate-200 dark:border-[#8BA8E0]/[0.12] bg-white dark:bg-[#151B2B] flex items-center justify-between gap-3 shrink-0">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => setActiveThreadTarget(null)}
+                        aria-label="Back to inbox"
+                        className="p-1.5 rounded-lg text-slate-500 dark:text-[#A6AEC0] hover:bg-slate-100 dark:hover:bg-white/[0.06] lg:hidden"
+                      >
+                        <ArrowLeft className="w-4 h-4" />
+                      </button>
+                      <div className="min-w-0">
+                        <h3 className="text-sm font-semibold text-slate-900 dark:text-[#F5F7FF] truncate">
+                          {activeThreadTarget.displayName}
+                        </h3>
+                        <p className="text-[11px] font-mono text-slate-500 dark:text-[#A6AEC0] truncate">
+                          {activeThreadTarget.userId}
+                        </p>
+                      </div>
+                    </div>
+                    {activeThreadMeta && (
+                      <button
+                        type="button"
+                        onClick={() => void handleToggleThreadStatus(activeThreadMeta)}
+                        className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-[#8BA8E0]/[0.16] text-xs font-medium text-slate-700 dark:text-[#F5F7FF] hover:bg-slate-100 dark:hover:bg-[#8BA8E0]/[0.08] shrink-0"
+                      >
+                        {activeThreadMeta.status === 'resolved' ? 'Reopen' : 'Mark Resolved'}
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="flex-1 overflow-y-auto p-4 space-y-3">
+                    {threadMessages.length === 0 ? (
+                      <p className="text-xs text-slate-500 dark:text-[#A6AEC0] text-center py-10">
+                        Send the first direct message to {activeThreadTarget.displayName}.
+                      </p>
+                    ) : (
+                      threadMessages.map((msg) => {
+                        const isMine = msg.senderRole === 'admin';
+                        return (
+                          <div
+                            key={msg.id}
+                            className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}
+                          >
+                            <div className="flex items-center gap-2 mb-1 px-1">
+                              <span className="text-[10px] font-medium text-slate-500 dark:text-[#A6AEC0]">
+                                {isMine ? 'You (Founder)' : msg.senderName}
+                              </span>
+                              <span className="text-[10px] text-slate-400 dark:text-[#A6AEC0]/65 tabular-nums">
+                                {formatShortTime(msg.createdAt)}
+                              </span>
+                            </div>
+                            <div
+                              className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap break-words ${
+                                isMine
+                                  ? 'bg-gradient-to-br from-[#3987FF]/22 to-[#925CFF]/22 border border-[#3987FF]/35 text-slate-900 dark:text-[#F5F7FF] rounded-tr-sm'
+                                  : 'bg-white dark:bg-[#151B2B] border border-slate-200 dark:border-[#8BA8E0]/[0.14] text-slate-900 dark:text-[#F5F7FF] rounded-tl-sm'
+                              }`}
+                            >
+                              {msg.text}
+                            </div>
+                          </div>
+                        );
+                      })
+                    )}
+                    <div ref={inboxBottomRef} />
+                  </div>
+
+                  <form
+                    onSubmit={(e) => void handleSendAdminReply(e)}
+                    className="p-3 border-t border-slate-200 dark:border-[#8BA8E0]/[0.12] bg-white dark:bg-[#151B2B] flex items-end gap-2 shrink-0"
+                  >
+                    <textarea
+                      rows={1}
+                      maxLength={4000}
+                      value={replyDraft}
+                      onChange={(e) => setReplyDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.shiftKey) {
+                          e.preventDefault();
+                          void handleSendAdminReply();
+                        }
+                      }}
+                      placeholder={`Reply directly to ${activeThreadTarget.displayName}...`}
+                      className="flex-1 resize-none rounded-xl bg-slate-50 dark:bg-[#101522] border border-slate-200 dark:border-[#8BA8E0]/[0.16] px-3 py-2 text-sm text-slate-900 dark:text-[#F5F7FF] placeholder:text-slate-400 dark:placeholder:text-[#A6AEC0]/65 focus:border-[#3987FF] focus:outline-none max-h-28"
+                    />
+                    <button
+                      type="submit"
+                      disabled={!replyDraft.trim() || sendingReply}
+                      aria-label="Send reply"
+                      className="alfinix-send-btn h-10 w-10 rounded-xl flex items-center justify-center text-white shrink-0 disabled:opacity-45"
+                    >
+                      <Send className="w-4 h-4" />
+                    </button>
+                  </form>
+                </>
+              ) : (
+                <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-2">
+                  <MessageCircle className="w-8 h-8 text-[#3987FF]/60" />
+                  <p className="text-sm font-medium text-slate-900 dark:text-[#F5F7FF]">
+                    Select a conversation
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-[#A6AEC0] max-w-xs">
+                    Pick a thread on the left or click Message next to any user in the Users tab.
+                  </p>
+                </div>
+              )}
+            </div>
           </div>
         )}
 
