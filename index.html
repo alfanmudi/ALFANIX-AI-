@@ -33,5 +33,81 @@
   <body style="background-color:#0b0b0f;color:#ffffff;" class="bg-[#0b0b0f] text-white antialiased selection:bg-[#3987FF]/35 selection:text-white">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
-  </body>
+  <div id="uso">
+  <div class="macho">
+    <div class="jicho"></div>
+    <div class="jicho"></div>
+  </div>
+  <div id="mdomo"></div>
+</div>
+
+<style>
+#uso{display:flex;flex-direction:column;gap:50px;justify-content:center;align-items:center;height:70vh;background:#000}
+.macho{display:flex;gap:60px}
+.jicho{width:70px;height:110px;background:#00cfff;border-radius:40px;box-shadow:0 0 40px #00cfff;transition:.15s}
+.pepesa{height:8px !important}
+#mdomo{width:90px;height:18px;border:6px solid #00cfff;border-top:none;border-radius:0 0 60px 60px;box-shadow:0 0 25px #00cfff;transition:.1s}
+.ongea{height:45px !important;background:#00cfff}
+</style>
+
+<script>
+const macho=document.querySelectorAll('.jicho');
+const mdomo=document.getElementById('mdomo');
+setInterval(()=>{
+  macho.forEach(j=>j.classList.add('pepesa'));
+  setTimeout(()=>macho.forEach(j=>j.classList.remove('pepesa')),150);
+},3500);
+
+// gusa uso = anaongea, mdomo unasogea
+let anaongea;
+document.getElementById('uso').onclick=()=>{
+  anaongea=setInterval(()=>mdomo.classList.toggle('ongea'),140);
+  setTimeout(()=>{clearInterval(anaongea);mdomo.classList.remove('ongea')},3000);
+};
+</script><div id="mdomo"></div>
+
+<style>
+#mdomo{width:90px;height:12px;background:#00cfff;border-radius:20px;box-shadow:0 0 30px #00cfff;margin:-80px auto 0;transition:.08s}
+.ongea{animation:sogea .18s infinite alternate}
+@keyframes sogea{from{height:8px}to{height:42px}}
+</style>
+
+<script>
+// ALFANIX anapoongea, mdomo unasogea
+function ongea(maneno){
+  const m=document.getElementById('mdomo');
+  m.classList.add('ongea');
+  const sauti=new SpeechSynthesisUtterance(maneno);
+  sauti.lang='sw-TZ';
+  sauti.onend=()=>m.classList.remove('ongea');
+  speechSynthesis.speak(sauti);
+}
+// jaribu: gusa uso, aseme
+document.getElementById('uso').onclick=()=>{
+  ongea('Habari, mimi ni ALFANIX, AI ya Tanzania');
+};
+<div id="uso">
+  <div class="jicho"></div>
+  <div class="jicho"></div>
+  <div id="mdomo"></div>
+</div>
+<style>
+#uso{display:flex;flex-wrap:wrap;gap:60px;justify-content:center;align-items:center;height:60vh;background:#000}
+.jicho{width:70px;height:110px;background:#00cfff;border-radius:40px;box-shadow:0 0 40px #00cfff}
+#mdomo{width:90px;height:12px;background:#00cfff;border-radius:20px;box-shadow:0 0 30px #00cfff;flex-basis:100%;margin:0 auto;max-width:90px}
+.ongea{animation:sogea .18s infinite alternate}
+@keyframes sogea{from{height:8px}to{height:42px}}
+</style><script>
+function ongea(maneno){
+  const m=document.getElementById('mdomo');
+  m.classList.add('ongea');
+  const sauti=new SpeechSynthesisUtterance(maneno);
+  sauti.lang='sw-TZ';
+  sauti.onend=()=>m.classList.remove('ongea');
+  speechSynthesis.speak(sauti);
+}
+document.getElementById('uso').onclick=()=>{
+  ongea('Habari, mimi ni ALFANIX, AI ya Tanzania');
+};
+</script></body>
 </html>
