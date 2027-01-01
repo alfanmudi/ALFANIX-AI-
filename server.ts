@@ -35,7 +35,11 @@ const adminApp = firebaseProjectId
   : null;
 const adminAuth = adminApp ? getAuth(adminApp) : null;
 
-const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'alfanmudi02@gmail.com').trim().toLowerCase();
+const ADMIN_EMAILS = new Set(
+  [process.env.FOUNDER_EMAIL, process.env.ADMIN_EMAIL || 'alfanmudi02@gmail.com']
+    .map((email) => (email || '').trim().toLowerCase())
+    .filter(Boolean)
+);
 const PORT = Number(process.env.PORT || 3000);
 const IS_PROD = process.env.NODE_ENV === 'production';
 
@@ -308,13 +312,17 @@ function isValidFounderSession(req: Request, uid: string): boolean {
   return rec.uid === uid;
 }
 
+function isAuthorizedAdmin(user: AuthedUser): boolean {
+  return Boolean(user.emailVerified && ADMIN_EMAILS.has((user.email || '').trim().toLowerCase()));
+}
+
 async function requireAdmin(req: Request, res: Response, next: NextFunction): Promise<void> {
   const user = await verifyTokenFromRequest(req);
   if (!user) {
     res.status(401).json({ error: 'Authentication required.' });
     return;
   }
-  if (!user.emailVerified || (user.email || '').toLowerCase() !== ADMIN_EMAIL) {
+  if (!isAuthorizedAdmin(user)) {
     res.status(403).json({ error: 'Authorized administrator access required.' });
     return;
   }
@@ -328,7 +336,7 @@ async function requireFounderUnlocked(req: Request, res: Response, next: NextFun
     res.status(401).json({ error: 'Authentication required.' });
     return;
   }
-  if (!user.emailVerified || (user.email || '').toLowerCase() !== ADMIN_EMAIL) {
+  if (!isAuthorizedAdmin(user)) {
     res.status(403).json({ error: 'Authorized administrator access required.' });
     return;
   }
@@ -957,6 +965,15 @@ const founderSecretSchema = z.object({
 });
 
 // Check whether founder authentication secret is configured & unlocked (never returns secret or hash)
+app.get('/api/admin/access-status', async (req, res) => {
+  const user = await verifyTokenFromRequest(req);
+  if (!user) {
+    res.status(401).json({ error: 'Authentication required.' });
+    return;
+  }
+  res.json({ isFounder: isAuthorizedAdmin(user) });
+});
+
 app.get('/api/admin/auth-status', requireAdmin, (req, res) => {
   const adminUid = (req as Request & { adminUid?: string }).adminUid || '';
   const hasEnv = getEnvFounderSecret().length > 0;

@@ -17,6 +17,7 @@ import {
   type Unsubscribe,
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from './firebase';
+import { fetchFounderAccessStatus } from './apiClient';
 import { ADMIN_EMAIL } from './i18n';
 import type {
   ChatMessage,
@@ -100,8 +101,13 @@ export async function ensureUserProfile(
 }
 
 export async function checkIsAdminUser(uid: string, email: string | null, emailVerified: boolean): Promise<boolean> {
-  if (emailVerified && (email || '').toLowerCase() === ADMIN_EMAIL) {
+  if (emailVerified && (email || '').trim().toLowerCase() === ADMIN_EMAIL.trim().toLowerCase()) {
     return true;
+  }
+  try {
+    if ((await fetchFounderAccessStatus()).isFounder) return true;
+  } catch {
+    // Continue checking the existing Firestore admin allowlist if the API is unavailable.
   }
   try {
     const snap = await getDoc(doc(db, 'admins', uid));

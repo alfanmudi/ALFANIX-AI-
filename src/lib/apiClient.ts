@@ -264,6 +264,16 @@ export interface AdminAuthStatus {
   expiresAt?: number;
 }
 
+export async function fetchFounderAccessStatus(): Promise<{ isFounder: boolean }> {
+  const headers = await authHeaders();
+  const res = await fetch('/api/admin/access-status', { headers });
+  const json = await res.json();
+  if (!res.ok) {
+    throw new Error(json.error || 'Unable to verify founder access.');
+  }
+  return json as { isFounder: boolean };
+}
+
 export async function fetchAdminAuthStatus(founderSessionToken?: string): Promise<AdminAuthStatus> {
   const headers = await authHeaders();
   if (founderSessionToken) headers['x-founder-session'] = founderSessionToken;
