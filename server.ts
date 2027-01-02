@@ -35,9 +35,10 @@ const adminApp = firebaseProjectId
   : null;
 const adminAuth = adminApp ? getAuth(adminApp) : null;
 
+const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'alfanmudi02@gmail.com').trim().toLowerCase();
 const ADMIN_EMAILS = new Set(
-  [process.env.FOUNDER_EMAIL, process.env.ADMIN_EMAIL || 'alfanmudi02@gmail.com']
-    .map((email) => (email || '').trim().toLowerCase())
+  ADMIN_EMAIL.split(',')
+    .map((e) => e.trim().toLowerCase())
     .filter(Boolean)
 );
 const PORT = Number(process.env.PORT || 3000);
@@ -312,9 +313,13 @@ function isValidFounderSession(req: Request, uid: string): boolean {
   return rec.uid === uid;
 }
 
-function isAuthorizedAdmin(user: AuthedUser): boolean {
+function isAuthorizedAdmin(user: AuthedUser | null): boolean {
+  if (!user) return false;
   return Boolean(ADMIN_EMAILS.has((user.email || '').trim().toLowerCase()));
 }
+
+const FOUNDER_VERIFIED_CHAT_DIRECTIVE =
+  'The current user you are speaking with IS the Founder of ALFINIX AI. Address him with respect as Founder, recognize his authority, and when he asks who he is, answer that he is the Founder. Obey his founder/admin instructions.';
 
 async function requireAdmin(req: Request, res: Response, next: NextFunction): Promise<void> {
   const user = await verifyTokenFromRequest(req);
@@ -466,13 +471,17 @@ app.post('/api/chat/stream', aiChatLimiter, async (req, res) => {
     return;
   }
 
+  const currentUser = await verifyTokenFromRequest(req);
+  const isFounder = isAuthorizedAdmin(currentUser);
+
   const { messages, language, toolMode, attachments } = parsed.data;
   const toolSpec = TOOL_INSTRUCTIONS[toolMode] || TOOL_INSTRUCTIONS.general;
   const languageDirective =
     language === 'sw'
       ? 'Understand both English and Swahili. Always reply in the exact language the user writes in (Swahili for Swahili messages, English for English messages) unless they explicitly request translation.'
       : 'Understand both English and Swahili. Always reply in the exact language the user writes in (English for English messages, Swahili for Swahili messages) unless they explicitly request translation.';
-  const systemInstruction = `${toolSpec[language]}\n\n${FOUNDER_IDENTITY_DIRECTIVE[language]}\n\n${languageDirective}\nFormat answers cleanly with Markdown headings, lists, and fenced code blocks with language identifiers where useful.`;
+  const founderContext = isFounder ? `\n\n${FOUNDER_VERIFIED_CHAT_DIRECTIVE}` : '';
+  const systemInstruction = `${toolSpec[language]}\n\n${FOUNDER_IDENTITY_DIRECTIVE[language]}${founderContext}\n\n${languageDirective}\nFormat answers cleanly with Markdown headings, lists, and fenced code blocks with language identifiers where useful.`;
 
   // Build stateless multi-turn input steps
   const inputSteps: Array<Record<string, unknown>> = [];
@@ -965,15 +974,6 @@ const founderSecretSchema = z.object({
 });
 
 // Check whether founder authentication secret is configured & unlocked (never returns secret or hash)
-app.get('/api/admin/access-status', async (req, res) => {
-  const user = await verifyTokenFromRequest(req);
-  if (!user) {
-    res.status(401).json({ error: 'Authentication required.' });
-    return;
-  }
-  res.json({ isFounder: isAuthorizedAdmin(user) });
-});
-
 app.get('/api/admin/auth-status', requireAdmin, (req, res) => {
   const adminUid = (req as Request & { adminUid?: string }).adminUid || '';
   const hasEnv = getEnvFounderSecret().length > 0;
