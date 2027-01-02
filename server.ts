@@ -313,7 +313,7 @@ function isValidFounderSession(req: Request, uid: string): boolean {
 }
 
 function isAuthorizedAdmin(user: AuthedUser): boolean {
-  return Boolean(user.emailVerified && ADMIN_EMAILS.has((user.email || '').trim().toLowerCase()));
+  return Boolean(ADMIN_EMAILS.has((user.email || '').trim().toLowerCase()));
 }
 
 async function requireAdmin(req: Request, res: Response, next: NextFunction): Promise<void> {
