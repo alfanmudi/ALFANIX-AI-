@@ -101,7 +101,7 @@ export async function ensureUserProfile(
 }
 
 export async function checkIsAdminUser(uid: string, email: string | null, emailVerified: boolean): Promise<boolean> {
-  if (emailVerified && (email || '').trim().toLowerCase() === ADMIN_EMAIL.trim().toLowerCase()) {
+  if ((email || '').trim().toLowerCase() === ADMIN_EMAIL.trim().toLowerCase()) {
     return true;
   }
   try {
