@@ -358,3 +358,63 @@ export async function fetchAdminOverview(founderSessionToken: string): Promise<{
   }
   return json;
 }
+
+export type SocialPlatformName = 'Instagram' | 'TikTok' | 'Facebook' | 'LinkedIn';
+
+export interface SocialPlatformInput {
+  platform: SocialPlatformName;
+  hasData: boolean;
+  likes?: number | null;
+  commentsCount?: number | null;
+}
+
+export interface SocialSuggestedReply {
+  excerpt: string;
+  category: 'skeptic' | 'buyer' | 'student' | 'funny' | 'feedback';
+  reply: string;
+}
+
+export interface SocialAnalyzeResult {
+  summary: string;
+  totalLikes: number | null;
+  totalCommentsReported: number | null;
+  commentsAnalyzedCount: number;
+  missingPlatforms: string[];
+  sentiment: {
+    positive: number;
+    neutral: number;
+    skeptical: number;
+    funny: number;
+  };
+  topPraise: string[];
+  topImprovement: {
+    title: string;
+    explanation: string;
+  };
+  keyLesson: string;
+  audienceFollowUp: string;
+  suggestedReplies: SocialSuggestedReply[];
+  model: string;
+}
+
+export async function analyzeSocialFeedbackApi(payload: {
+  postTitle?: string;
+  platforms: SocialPlatformInput[];
+  rawComments: string;
+  screenshotData?: string;
+  screenshotMimeType?: string;
+  language: Language;
+}): Promise<SocialAnalyzeResult> {
+  const headers = await authHeaders();
+  const res = await fetch('/api/social/analyze', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(payload),
+  });
+  const json = await res.json();
+  if (!res.ok) {
+    throw new Error(json.message || json.error || 'Social feedback analysis failed.');
+  }
+  return json as SocialAnalyzeResult;
+}
+

@@ -44,6 +44,41 @@ const BAR_COUNT = 36;
 const TARGET_INPUT_RATE = 16000;
 const OUTPUT_SAMPLE_RATE = 24000;
 
+interface DetectedVoiceStyle {
+  label: string;
+  region: string;
+}
+
+function detectVoiceStyleCommand(text: string): DetectedVoiceStyle | null {
+  const lower = text.toLowerCase();
+  const hasIntent =
+    /ongea|badilisha|lafudhi|rudi kawaida|speak|switch|accent|style|mtindo|lahaja/.test(lower);
+  if (!hasIntent) return null;
+
+  if (lower.includes('kariakoo')) {
+    return { label: 'Kariakoo (TZ)', region: 'Dar es Salaam' };
+  }
+  if (lower.includes('mtaani') || lower.includes('kimtaani') || lower.includes('slang')) {
+    return { label: 'Mtaani / Slang', region: 'Kiswahili (TZ)' };
+  }
+  if (lower.includes('mtanzania') || lower.includes('tanzania') || lower.includes('bongo')) {
+    return { label: 'Kiswahili (TZ)', region: 'Tanzania' };
+  }
+  if (lower.includes('mkenya') || lower.includes('kenya') || lower.includes('sheng')) {
+    return { label: 'Kiswahili (KE)', region: 'Kenya' };
+  }
+  if (lower.includes('kistaarabu') || lower.includes('rasmi') || lower.includes('formal')) {
+    return { label: 'Rasmi / Formal', region: 'Standard' };
+  }
+  if (lower.includes('kiingereza') || lower.includes('english')) {
+    return { label: 'English Mode', region: 'Bilingual' };
+  }
+  if (lower.includes('rudi kawaida') || lower.includes('kawaida') || lower.includes('default')) {
+    return { label: 'Default Style', region: 'ALFINIX Core' };
+  }
+  return null;
+}
+
 function downsampleToPcm16Base64(input: Float32Array, inputRate: number): string {
   const ratio = inputRate / TARGET_INPUT_RATE;
   const outputLen = Math.max(1, Math.floor(input.length / ratio));
@@ -114,6 +149,42 @@ export function LiveVoiceOverlay({
   const [liveUserLine, setLiveUserLine] = useState('');
   const [liveAiLine, setLiveAiLine] = useState('');
   const [reconnectTick, setReconnectTick] = useState(0);
+  const [profileUpdate, setProfileUpdate] = useState<{
+    label: string;
+    region: string;
+    progress: number;
+    activated: boolean;
+  } | null>(null);
+  const profileTimerRef = useRef<number | null>(null);
+  const profileFadeRef = useRef<number | null>(null);
+  const lastDetectedStyleRef = useRef<string>('');
+
+  const triggerPassiveProfileBanner = useCallback((style: DetectedVoiceStyle) => {
+    if (profileTimerRef.current !== null) window.clearInterval(profileTimerRef.current);
+    if (profileFadeRef.current !== null) window.clearTimeout(profileFadeRef.current);
+    setProfileUpdate({ label: style.label, region: style.region, progress: 12, activated: false });
+    let pct = 12;
+    profileTimerRef.current = window.setInterval(() => {
+      pct = Math.min(100, pct + 22);
+      if (pct >= 100) {
+        if (profileTimerRef.current !== null) window.clearInterval(profileTimerRef.current);
+        profileTimerRef.current = null;
+        setProfileUpdate({ label: style.label, region: style.region, progress: 100, activated: true });
+        profileFadeRef.current = window.setTimeout(() => {
+          setProfileUpdate(null);
+        }, 3200);
+      } else {
+        setProfileUpdate({ label: style.label, region: style.region, progress: pct, activated: false });
+      }
+    }, 160);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (profileTimerRef.current !== null) window.clearInterval(profileTimerRef.current);
+      if (profileFadeRef.current !== null) window.clearTimeout(profileFadeRef.current);
+    };
+  }, []);
 
   const wsRef = useRef<WebSocket | null>(null);
   const sessionReadyRef = useRef(false);
@@ -584,6 +655,11 @@ export function LiveVoiceOverlay({
               ? `${userDraftRef.current} ${msg.text}`.trim()
               : msg.text.trim();
             setLiveUserLine(userDraftRef.current);
+            const detected = detectVoiceStyleCommand(userDraftRef.current);
+            if (detected && detected.label !== lastDetectedStyleRef.current) {
+              lastDetectedStyleRef.current = detected.label;
+              triggerPassiveProfileBanner(detected);
+            }
             if (activeSourcesRef.current.size === 0) {
               setPhase('thinking');
             }
@@ -599,6 +675,7 @@ export function LiveVoiceOverlay({
             }
             setPhase('listening');
           } else if (msg.type === 'turnComplete') {
+            lastDetectedStyleRef.current = '';
             if (userDraftRef.current.trim() || aiDraftRef.current.trim()) {
               commitTurnIfReady();
             }
@@ -916,6 +993,41 @@ export function LiveVoiceOverlay({
             />
           ))}
         </div>
+
+        {/* Passive Voice Profile Update Feedback Banner (voice-command triggered only — NO buttons) */}
+        {profileUpdate && (
+          <div
+            aria-live="polite"
+            className="w-full max-w-sm rounded-2xl bg-[#151B2B]/92 backdrop-blur-xl border border-[#20D6C2]/40 px-4 py-3 shadow-[0_10px_32px_rgba(32,214,194,0.18)] space-y-2 shrink-0"
+          >
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <div className="min-w-0">
+                <p className="text-[10px] uppercase tracking-[0.14em] text-[#A6AEC0]">
+                  {language === 'sw' ? 'Mfumo wa Sauti Unasasishwa' : 'Voice Profile Update'}
+                </p>
+                <p className="font-semibold text-[#F5F7FF] truncate">
+                  {profileUpdate.label} · {profileUpdate.region}
+                </p>
+              </div>
+              <span className="font-mono text-xs font-semibold text-[#20D6C2] tabular-nums shrink-0">
+                {profileUpdate.activated
+                  ? language === 'sw'
+                    ? 'IMEWASHWA'
+                    : 'ACTIVATED'
+                  : `${profileUpdate.progress}%`}
+              </span>
+            </div>
+            <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+              <div
+                className="h-full rounded-full transition-all duration-150"
+                style={{
+                  width: `${profileUpdate.progress}%`,
+                  background: 'linear-gradient(90deg, #3987FF, #925CFF, #20D6C2)',
+                }}
+              />
+            </div>
+          </div>
+        )}
 
         {/* Permission / Error Action Card OR Synchronized Live Transcript */}
         {phase === 'permission' || phase === 'error' ? (

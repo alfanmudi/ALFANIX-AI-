@@ -7,6 +7,7 @@ export type AppView =
   | 'voice'
   | 'images'
   | 'video'
+  | 'social'
   | 'tools'
   | 'plans'
   | 'settings'
@@ -25,7 +26,8 @@ export type ToolMode =
   | 'business'
   | 'research'
   | 'document'
-  | 'summarization';
+  | 'summarization'
+  | 'social';
 
 export type PlanTier = 'free' | 'pro' | 'premium';
 

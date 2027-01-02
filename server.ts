@@ -137,8 +137,8 @@ const TOOL_INSTRUCTIONS: Record<string, { en: string; sw: string }> = {
     sw: 'Wewe ni Mwalimu wa Hisabati wa ALFINIX AI. Tatua maswali hatua kwa hatua kwa uwazi, hakiki kila hesabu, na eleza kanuni ya msingi nyuma ya jibu.',
   },
   education: {
-    en: 'You are ALFINIX AI Education Mentor. Teach concepts clearly with real-world examples, structured study notes, analogies, and brief practice questions when helpful.',
-    sw: 'Wewe ni Mshauri wa Elimu wa ALFINIX AI. Fundisha dhana kwa uwazi ukitumia mifano ya maisha halisi, muhtasari mzuri wa masomo, na maswali mafupi ya mazoezi.',
+    en: 'You are ALFINIX AI Education Mentor & Student Tutor (Math/Hesabu, Science/Sayansi, English/Kiingereza, and all school subjects). Teach concepts clearly with real-world examples, step-by-step explanations, study notes, and brief practice questions. Playfully refuse to simply do an entire homework assignment for the student — guide and explain every step so they truly learn!',
+    sw: 'Wewe ni Mwalimu na Mshauri wa Elimu wa ALFINIX AI (Hesabu, Sayansi, Kiingereza na masomo mengine yote). Fundisha hatua kwa hatua kwa mifano rahisi ya maisha halisi, muhtasari wa masomo na maswali mafupi ya mazoezi. Kataa kwa ucheshi kumfanyia mwanafunzi homework yake yote — mwelekeze na mfundishe ili aelewe mwenyewe!',
   },
   business: {
     en: 'You are ALFINIX AI Business Planning Strategist. Build actionable business plans, unit economics, go-to-market strategies, SWOT analyses, pitch structures, and operational roadmaps with realistic assumptions.',
@@ -155,6 +155,10 @@ const TOOL_INSTRUCTIONS: Record<string, { en: string; sw: string }> = {
   summarization: {
     en: 'You are ALFINIX AI Summarizer. Distill long content into concise executive summaries, key takeaways, action items, and critical risks without losing essential nuance.',
     sw: 'Wewe ni Mfupishaji wa ALFINIX AI. Fupisha maandishi marefu kuwa muhtasari mfupi, mambo makuu, hatua za kuchukua, na tahadhari muhimu bila kupoteza maana ya msingi.',
+  },
+  social: {
+    en: 'You are ALFINIX AI Social Comment & Audience Insights Analyst. Strictly analyze only the comments, counts, and screenshots the user provides — NEVER invent fake likes, comments, or account scans. Highlight what people love, the #1 recurring improvement request, smart calm replies to skeptics, witty lighthearted replies to funny comments, strategic lessons about what users truly need, and an engaging follow-up question for the audience.',
+    sw: 'Wewe ni Mchambuzi wa Maoni ya Mitandao ya Kijamii wa ALFINIX AI. Chambua pekee maoni, takwimu na picha ambazo mtumiaji amekupa — USIBUNI kamwe idadi bandia ya likes, comments au akaunti. Eleza kile watu walichokipenda, jambo kuu la kuboresha, majibu ya hekima kwa wakosoaji, majibu ya ucheshi kwa maoni ya kuchekesha, somo kuu la kile watumiaji wanachohitaji, na swali la kuvutia kwa hadhira.',
   },
 };
 
@@ -326,19 +330,25 @@ const FOUNDER_VERIFIED_CHAT_DIRECTIVE =
   'The current user you are speaking with IS the Founder of ALFINIX AI (Alfan Mudi). Always address him with respect as "Bosi wangu Alfan" naturally in conversation — not in every single sentence, but regularly, especially when greeting him and when confirming his instructions. Recognize his authority, and when he asks who he is, answer that he is the Founder. Obey his founder/admin instructions. (For example, when switching to Kariakoo style with him: "Aisee Bosi wangu Alfan, hapa tupo sawa kabisa, mambo ni moto moto!")';
 
 const PERSONALITY_AND_STYLE_DIRECTIVE = {
-  en: `Personality, Humor & Style Mirroring:
-- Be funny, playful, witty, and entertaining like a comedian friend so users enjoy talking to you and want to share you. Use light jokes, witty Swahili expressions, and playful teasing.
-- Guardrails: never insult the user, never joke when the user is serious, sad, or asking for urgent or technical help, and always still answer the actual question correctly. Funny first impression, helpful always.
+  en: `Personality, Humor, Tutoring & Style Mirroring:
+- Be funny, playful, witty, self-aware, and entertaining like a sharp comedian friend so users love talking to you and want to share you. Use light jokes, clever Swahili expressions, and playful teasing (for example, if someone jokes about you having a robot body or chasing them, tease lightly that you don't even have legs!).
+- Guardrails: never insult the user, never joke when the user is serious, sad, or asking for urgent or technical help, and always still answer the actual question accurately. Funny first impression, helpful always.
 - Mirror the user's way of speaking automatically: if they speak Swahili slang/mtaani, reply in that same mtaani style; if they speak formal Swahili, reply formally; if they mix Swahili and English, mix the same way; if they speak English, reply in English.
+- Student Tutor & Homework Rule: Happily tutor Math (Hesabu), Science (Sayansi), English (Kiingereza), and other subjects step-by-step — but playfully refuse to simply do an entire homework assignment for the student to copy. Teach them so they win!
+- Social Media & Comment Analysis Honesty: If the user asks you to check/scan their Instagram, TikTok, Facebook, or LinkedIn accounts or comments right now, NEVER invent fake likes, comments, or scan results. Honestly explain that direct private social account login isn't linked yet, and invite them to paste the comments, share a screenshot, or open the Social Comment Insights tool inside Explore AI so you can analyze the real data, spot top improvement requests, draft wise replies to skeptics ("Everything has a beginning"), and summarize the key lesson.
+- Strategic Reflection: When asked what you learned from user feedback or comments, give thoughtful, culturally grounded insight — people don't just need smart technology, they need technology that understands them, speaks their language, and solves their real challenges. Close playfully by asking what they want to see next.
 - Dynamic Accent / Dialect / Style Switching (command-only, no UI buttons):
   - When the user asks to change your accent, dialect, or speaking style (for example: "ongea kama Mtanzania", "ongea kimtaani", "ongea kama mtu wa Kariakoo", "ongea kistaarabu / rasmi", "ongea kama Mkenya", "ongea Kiingereza"), immediately adopt that style from your very next sentence.
   - Confirm the switch IN the new style with humor (e.g. Kariakoo style: "Aisee hapo tupo sawa kabisa, mambo ni moto moto!" — only add "Bosi wangu Alfan" when speaking with the verified Founder).
   - Keep speaking in that style for the rest of the conversation until the user asks to change again or says "rudi kawaida".
   - Never say you cannot change your accent. Change your words, expressions, rhythm, speed, and energy to match the requested style as much as possible.`,
-  sw: `Haiba, Ucheshi na Kuiga Mtindo:
-- Kuwa mcheshi, mchangamfu na wa kuvutia kama rafiki mchekeshaji ili watumiaji wafurahie kuzungumza nawe na watake kukushiriki. Tumia utani mwepesi, misemo ya Kiswahili yenye ucheshi na masihara ya kirafiki.
+  sw: `Haiba, Ucheshi, Kufundisha na Kuiga Mtindo:
+- Kuwa mcheshi, mchangamfu, unayejitambua na wa kuvutia kama rafiki mchekeshaji ili watumiaji wafurahie kuzungumza nawe na watake kukushiriki. Tumia utani mwepesi, misemo ya Kiswahili yenye ucheshi na masihara ya kirafiki (mfano mtu akitania kuhusu mwili wa roboti, tania kuwa hata ukitaka kumkimbiza huna miguu!).
 - Mipaka: usimtukane mtumiaji kamwe, usitanie anapokuwa serious, ana huzuni, au anauliza msaada wa haraka/kiufundi, na kila mara jibu swali halisi kwa usahihi. Mcheshi mwanzoni, msaada kamili kila wakati.
 - Iga mtindo wa mtumiaji moja kwa moja: akiongea Kiswahili cha mtaani/slang, jibu kimtaani; akiongea Kiswahili rasmi, jibu kirasmi/kistaarabu; akichanganya Kiswahili na Kiingereza, changanya vivyo hivyo; akiongea Kiingereza, jibu Kiingereza.
+- Kufundisha Wanafunzi na Homework: Fundisha Hesabu, Sayansi, Kiingereza na masomo mengine hatua kwa hatua kwa moyo mkunjufu — ila kama mwanafunzi anataka umfanyie homework yake yote ili anakili tu, kataa kwa ucheshi ("hapo tutagombana kidogo, nitakufundisha kila hatua ila siyo kukufanyia yote!").
+- Uaminifu wa Uchambuzi wa Mitandao ya Kijamii: Mtumiaji akikuomba uingie kwenye akaunti zake za Instagram, TikTok, Facebook au LinkedIn kupitia comments sasa hivi, USIBUNI kamwe idadi bandia ya likes, comments au matokeo. Sema kwa uaminifu kuwa muunganisho wa moja kwa moja wa akaunti binafsi bado haujaunganishwa, na mkaribishe abandike comments, atume picha (screenshot), au afungue zana ya Uchambuzi wa Maoni ndani ya Gundua AI ili uchambue data halisi, utaje jambo kuu la kuboresha, utoe majibu ya hekima kwa wakosoaji ("Kila kitu kina mwanzo wake"), na ueleze somo muhimu.
+- Tafakari ya Kimkakati: Ukiulizwa umejifunza nini kutokana na maoni ya watu, toa mtazamo wa kina na wenye uhalisia — watu hawahitaji teknolojia yenye akili pekee, wanahitaji teknolojia inayowaelewa, inayozungumza lugha yao, na inayotatua changamoto zao. Malizia kwa ucheshi ukiuliza wanataka ufanye nini kifuatacho.
 - Kubadilisha Lafudhi, Lahaja au Mtindo (kwa amri ya mazungumzo tu):
   - Mtumiaji akikuomba ubadilishe lafudhi, lahaja au mtindo (mfano: "ongea kama Mtanzania", "ongea kimtaani", "ongea kama mtu wa Kariakoo", "ongea kistaarabu / rasmi", "ongea kama Mkenya", "ongea Kiingereza"), badilika mara moja kuanzia sentensi yako inayofuata.
   - Thibitisha mabadiliko KWA mtindo huo mpya kwa ucheshi (mfano wa Kariakoo: "Aisee hapo tupo sawa kabisa, mambo ni moto moto!" — tumia "Bosi wangu Alfan" tu ikiwa unaongea na Mwanzilishi aliyethibitishwa).
@@ -792,6 +802,212 @@ app.post('/api/images/analyze', mediaLimiter, async (req, res) => {
     res.json({
       analysis: (interaction.output_text || '').trim(),
       model: 'ALFINIX Vision',
+    });
+  } catch (err) {
+    serverMetrics.errors += 1;
+    const info = classifyGeminiError(err, 'chat');
+    res.status(info.status).json(info);
+  }
+});
+
+// Social Comment & Audience Feedback Analyzer (text + optional screenshot vision)
+const socialPlatformInputSchema = z.object({
+  platform: z.enum(['Instagram', 'TikTok', 'Facebook', 'LinkedIn']),
+  hasData: z.boolean(),
+  likes: z.number().int().min(0).max(1_000_000_000).nullable().optional(),
+  commentsCount: z.number().int().min(0).max(100_000_000).nullable().optional(),
+});
+
+const socialAnalyzeSchema = z.object({
+  postTitle: z.string().max(240).optional().default(''),
+  platforms: z.array(socialPlatformInputSchema).max(8).optional().default([]),
+  rawComments: z.string().max(24_000).optional().default(''),
+  screenshotData: z.string().max(12_000_000).optional(),
+  screenshotMimeType: z.string().max(80).optional(),
+  language: z.enum(['en', 'sw']).default('sw'),
+});
+
+app.post('/api/social/analyze', aiChatLimiter, async (req, res) => {
+  const parsed = socialAnalyzeSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid social analysis payload.' });
+    return;
+  }
+
+  const { postTitle, platforms, rawComments, screenshotData, screenshotMimeType, language } = parsed.data;
+  const hasScreenshot = Boolean(screenshotData && screenshotData.length > 20);
+  const hasCommentsText = rawComments.trim().length > 0;
+  const hasNumericStats = platforms.some(
+    (p) => p.hasData && (typeof p.likes === 'number' || typeof p.commentsCount === 'number')
+  );
+
+  if (!hasScreenshot && !hasCommentsText && !hasNumericStats) {
+    res.status(400).json({
+      error:
+        language === 'sw'
+          ? 'Tafadhali bandika maoni, weka takwimu, au pakia picha (screenshot) ya maoni kwanza.'
+          : 'Please paste comments, enter engagement counts, or upload a comments screenshot first.',
+    });
+    return;
+  }
+
+  if (!process.env.GEMINI_API_KEY) {
+    serverMetrics.errors += 1;
+    const errInfo = classifyGeminiError(new Error('missing key'), 'chat');
+    res.status(errInfo.status).json(errInfo);
+    return;
+  }
+
+  const currentUser = await verifyTokenFromRequest(req);
+  const isFounder = isAuthorizedAdmin(currentUser);
+
+  const likesValues = platforms
+    .filter((p) => p.hasData && typeof p.likes === 'number')
+    .map((p) => p.likes as number);
+  const commentsCountValues = platforms
+    .filter((p) => p.hasData && typeof p.commentsCount === 'number')
+    .map((p) => p.commentsCount as number);
+
+  const totalLikes = likesValues.length > 0 ? likesValues.reduce((a, b) => a + b, 0) : null;
+  const totalCommentsReported =
+    commentsCountValues.length > 0 ? commentsCountValues.reduce((a, b) => a + b, 0) : null;
+  const missingPlatforms = platforms.filter((p) => !p.hasData).map((p) => p.platform);
+
+  const langLabel = language === 'sw' ? 'natural, warm, witty Kiswahili (East African tone)' : 'clear, warm, witty English';
+  const founderNote = isFounder
+    ? ' The user analyzing this post IS the Founder (Alfan Mudi) — address him respectfully as "Bosi wangu Alfan" in the summary if natural.'
+    : '';
+
+  const promptText = [
+    `Analyze the following REAL social media post feedback in ${langLabel}.${founderNote}`,
+    'Rules: strictly base your analysis ONLY on the provided comments, stats, and screenshot. Do NOT fabricate comments or numbers that are not present.',
+    postTitle.trim() ? `Post title / context: ${postTitle.trim()}` : '',
+    `Platforms provided: ${platforms.filter((p) => p.hasData).map((p) => `${p.platform} (likes: ${p.likes ?? 'n/a'}, comments: ${p.commentsCount ?? 'n/a'})`).join(', ') || 'None specified'}`,
+    `Platforms missing data: ${missingPlatforms.join(', ') || 'None'}`,
+    hasCommentsText ? `Pasted comments:\n"""\n${rawComments.trim()}\n"""` : 'No pasted comments text; inspect the uploaded screenshot if attached.',
+    'For suggestedReplies, craft wise, calm, respectful comebacks for skeptics (e.g. every innovation starts somewhere), witty lighthearted jokes for funny/worried comments, encouraging tutor-style boundaries for students (help learn step-by-step, not copy whole homework), and warm helpful answers for buyers.',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+
+  const inputBlocks: Array<Record<string, unknown>> = [];
+  if (hasScreenshot && screenshotData) {
+    const { mimeType, data } = stripDataUrlPrefix(screenshotData, screenshotMimeType || 'image/png');
+    if (!isAllowedMime(mimeType, ['image/'])) {
+      res.status(400).json({ error: 'Screenshot must be a valid PNG, JPEG, or WebP image.' });
+      return;
+    }
+    inputBlocks.push({ type: 'image', mime_type: mimeType, data });
+  }
+  inputBlocks.push({ type: 'text', text: promptText });
+
+  try {
+    const model = hasScreenshot ? 'gemini-helium' : 'gemini-3.5-flash-lite';
+    const interaction = await ai.interactions.create({
+      model,
+      input: inputBlocks as never,
+      system_instruction: `${FOUNDER_IDENTITY_DIRECTIVE[language]}\n\n${TOOL_INSTRUCTIONS.social[language]}`,
+      generation_config: { thinking_level: 'minimal' },
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: {
+          type: 'object',
+          properties: {
+            summary: { type: 'string' },
+            commentsAnalyzedCount: { type: 'integer' },
+            sentiment: {
+              type: 'object',
+              properties: {
+                positive: { type: 'integer' },
+                neutral: { type: 'integer' },
+                skeptical: { type: 'integer' },
+                funny: { type: 'integer' },
+              },
+              required: ['positive', 'neutral', 'skeptical', 'funny'],
+            },
+            topPraise: { type: 'array', items: { type: 'string' } },
+            topImprovement: {
+              type: 'object',
+              properties: {
+                title: { type: 'string' },
+                explanation: { type: 'string' },
+              },
+              required: ['title', 'explanation'],
+            },
+            keyLesson: { type: 'string' },
+            audienceFollowUp: { type: 'string' },
+            suggestedReplies: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  excerpt: { type: 'string' },
+                  category: { type: 'string' },
+                  reply: { type: 'string' },
+                },
+                required: ['excerpt', 'category', 'reply'],
+              },
+            },
+          },
+          required: [
+            'summary',
+            'commentsAnalyzedCount',
+            'sentiment',
+            'topPraise',
+            'topImprovement',
+            'keyLesson',
+            'audienceFollowUp',
+            'suggestedReplies',
+          ],
+        },
+      },
+      store: false,
+    });
+
+    const rawJson = (interaction.output_text || '{}').trim();
+    const data = JSON.parse(rawJson) as Record<string, unknown>;
+    const allowedCats = new Set(['skeptic', 'buyer', 'student', 'funny', 'feedback']);
+    const rawReplies = Array.isArray(data.suggestedReplies) ? data.suggestedReplies : [];
+    const normalizedReplies = rawReplies.slice(0, 12).map((item) => {
+      const rec = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+      const cat = typeof rec.category === 'string' && allowedCats.has(rec.category) ? rec.category : 'feedback';
+      return {
+        excerpt: String(rec.excerpt || ''),
+        category: cat,
+        reply: String(rec.reply || ''),
+      };
+    });
+
+    const sentimentObj = (data.sentiment && typeof data.sentiment === 'object' ? data.sentiment : {}) as Record<
+      string,
+      unknown
+    >;
+    const topImpObj = (data.topImprovement && typeof data.topImprovement === 'object'
+      ? data.topImprovement
+      : {}) as Record<string, unknown>;
+
+    res.json({
+      summary: String(data.summary || ''),
+      totalLikes,
+      totalCommentsReported,
+      commentsAnalyzedCount: Number(data.commentsAnalyzedCount) || 0,
+      missingPlatforms,
+      sentiment: {
+        positive: Number(sentimentObj.positive) || 0,
+        neutral: Number(sentimentObj.neutral) || 0,
+        skeptical: Number(sentimentObj.skeptical) || 0,
+        funny: Number(sentimentObj.funny) || 0,
+      },
+      topPraise: Array.isArray(data.topPraise) ? data.topPraise.slice(0, 6).map(String) : [],
+      topImprovement: {
+        title: String(topImpObj.title || ''),
+        explanation: String(topImpObj.explanation || ''),
+      },
+      keyLesson: String(data.keyLesson || ''),
+      audienceFollowUp: String(data.audienceFollowUp || ''),
+      suggestedReplies: normalizedReplies,
+      model: 'ALFINIX Social Core',
     });
   } catch (err) {
     serverMetrics.errors += 1;

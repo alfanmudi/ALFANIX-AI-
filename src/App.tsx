@@ -55,6 +55,7 @@ import { ChatView } from './components/ChatView';
 import { VoiceStudioView } from './components/VoiceStudioView';
 import { ImageStudioView } from './components/ImageStudioView';
 import { VideoStudioView } from './components/VideoStudioView';
+import { SocialAnalyzerView } from './components/SocialAnalyzerView';
 import { ToolsHubView } from './components/ToolsHubView';
 import { PlansBillingView } from './components/PlansBillingView';
 import { AboutView } from './components/AboutView';
@@ -811,6 +812,13 @@ export default function App() {
                   prev ? { ...prev, videoCredits: Math.max(0, prev.videoCredits + delta) } : prev
                 )
               }
+            />
+          )}
+
+          {view === 'social' && (
+            <SocialAnalyzerView
+              language={language}
+              onAskInChat={(prompt) => handleLaunchTool('social', prompt)}
             />
           )}
 

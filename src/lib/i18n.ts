@@ -145,6 +145,19 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
     },
     accent: '#FBBF24',
   },
+  {
+    id: 'social',
+    label: { en: 'Social Comment Insights', sw: 'Uchambuzi wa Maoni' },
+    description: {
+      en: 'Analyze Instagram, TikTok, Facebook, or LinkedIn comments, spot top requests, and draft witty replies.',
+      sw: 'Chambua maoni ya Instagram, TikTok, Facebook au LinkedIn, gundua maboresho na andika majibu mazuri.',
+    },
+    starterPrompt: {
+      en: 'I will paste comments from my recent social media post. Please summarize sentiment, top improvement requests, key lessons, and draft smart replies for skeptics and buyers.',
+      sw: 'Nitabandika maoni kutoka kwenye chapisho langu la mitandao ya kijamii. Tafadhali chambua mitazamo, jambo kuu la kuboresha, somo muhimu, na niandikie majibu mazuri kwa wakosoaji na wateja.',
+    },
+    accent: '#20D6C2',
+  },
 ];
 
 export const COPY = {

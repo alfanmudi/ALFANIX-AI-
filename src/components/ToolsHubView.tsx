@@ -1,4 +1,4 @@
-import { ArrowUpRight, AudioLines, Image as ImageIcon, Video } from 'lucide-react';
+import { ArrowUpRight, AudioLines, Image as ImageIcon, MessageSquareText, Video } from 'lucide-react';
 import { TOOL_DEFINITIONS } from '../lib/i18n';
 import type { AppView, Language, ToolMode } from '../lib/types';
 
@@ -40,6 +40,16 @@ export function ToolsHubView({ language, onLaunchTool, onNavigate }: ToolsHubVie
           ? 'Zungumza kwa sauti halisi kwa Kiswahili na Kiingereza.'
           : 'Hold natural spoken conversations in English and Kiswahili.',
     },
+    {
+      view: 'social' as AppView,
+      icon: MessageSquareText,
+      accent: 'text-[#20D6C2] bg-[#20D6C2]/12 border-[#20D6C2]/25',
+      title: language === 'sw' ? 'Maoni ya Mitandao' : 'Social Comments',
+      desc:
+        language === 'sw'
+          ? 'Chambua maoni ya Instagram, TikTok, Facebook au LinkedIn na upate majibu mahiri.'
+          : 'Analyze comments or screenshots and draft smart, witty replies.',
+    },
   ];
 
   return (
@@ -57,7 +67,7 @@ export function ToolsHubView({ language, onLaunchTool, onNavigate }: ToolsHubVie
         </div>
 
         {onNavigate && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {studios.map((s) => {
               const Icon = s.icon;
               return (
