@@ -10,6 +10,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
+import { auth } from '../lib/firebase';
 import { incrementUserUsage } from '../lib/firestoreService';
 import { getText } from '../lib/i18n';
 import type { Language } from '../lib/types';
@@ -519,11 +520,28 @@ export function LiveVoiceOverlay({
 
       startVisualizerLoop();
 
-      // 4. Open secure same-origin WebSocket bridge to server
+      // 4. Fetch current auth token (if signed in) and open same-origin WebSocket bridge
+      let idToken = '';
+      try {
+        idToken = (await auth.currentUser?.getIdToken()) || '';
+      } catch {
+        idToken = '';
+      }
+      if (cancelled || closingRef.current) return;
+
       const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
       const wsUrl = `${wsProtocol}//${window.location.host}/api/live-voice?lang=${encodeURIComponent(language)}&voice=${encodeURIComponent(voice)}`;
       const ws = new WebSocket(wsUrl);
       wsRef.current = ws;
+
+      ws.onopen = () => {
+        if (cancelled || closingRef.current) return;
+        try {
+          ws.send(JSON.stringify({ type: 'auth', token: idToken }));
+        } catch {
+          // Ignore send errors on closing socket
+        }
+      };
 
       processor.onaudioprocess = (ev) => {
         if (

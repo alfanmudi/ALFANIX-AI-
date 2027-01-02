@@ -242,11 +242,11 @@ interface AuthedUser {
   emailVerified?: boolean;
 }
 
-async function verifyTokenFromRequest(req: Request): Promise<AuthedUser | null> {
-  const token = getBearerToken(req);
-  if (!token || !adminAuth) return null;
+async function verifyIdTokenString(token: string | null | undefined): Promise<AuthedUser | null> {
+  const trimmed = (token || '').trim();
+  if (!trimmed || !adminAuth) return null;
   try {
-    const decoded = await adminAuth.verifyIdToken(token);
+    const decoded = await adminAuth.verifyIdToken(trimmed);
     return {
       uid: decoded.uid,
       email: decoded.email,
@@ -255,6 +255,10 @@ async function verifyTokenFromRequest(req: Request): Promise<AuthedUser | null> 
   } catch {
     return null;
   }
+}
+
+async function verifyTokenFromRequest(req: Request): Promise<AuthedUser | null> {
+  return verifyIdTokenString(getBearerToken(req));
 }
 
 // Private Founder Secret protection (scrypt salted hash + constant-time comparison + short-lived in-memory session tokens).
@@ -454,6 +458,20 @@ const chatStreamBodySchema = z.object({
   attachments: z.array(attachmentSchema).max(4).optional().default([]),
 });
 
+const MAX_CHAT_HISTORY_MESSAGES = 12;
+const MAX_OLDER_MESSAGE_CHARS = 4_000;
+const DEEPER_REASONING_MODES = new Set(['coding', 'mathematics', 'research']);
+
+function resolveChatModelAndThinking(
+  toolMode: string,
+  hasAttachments: boolean
+): { model: string; thinkingLevel: 'minimal' } {
+  if (hasAttachments || DEEPER_REASONING_MODES.has(toolMode)) {
+    return { model: 'gemini-helium', thinkingLevel: 'minimal' };
+  }
+  return { model: 'gemini-3.5-flash-lite', thinkingLevel: 'minimal' };
+}
+
 // Real streaming AI chat (SSE)
 app.post('/api/chat/stream', aiChatLimiter, async (req, res) => {
   const parsed = chatStreamBodySchema.safeParse(req.body);
@@ -475,6 +493,7 @@ app.post('/api/chat/stream', aiChatLimiter, async (req, res) => {
   const isFounder = isAuthorizedAdmin(currentUser);
 
   const { messages, language, toolMode, attachments } = parsed.data;
+  const recentMessages = messages.slice(-MAX_CHAT_HISTORY_MESSAGES);
   const toolSpec = TOOL_INSTRUCTIONS[toolMode] || TOOL_INSTRUCTIONS.general;
   const languageDirective =
     language === 'sw'
@@ -483,11 +502,16 @@ app.post('/api/chat/stream', aiChatLimiter, async (req, res) => {
   const founderContext = isFounder ? `\n\n${FOUNDER_VERIFIED_CHAT_DIRECTIVE}` : '';
   const systemInstruction = `${toolSpec[language]}\n\n${FOUNDER_IDENTITY_DIRECTIVE[language]}${founderContext}\n\n${languageDirective}\nFormat answers cleanly with Markdown headings, lists, and fenced code blocks with language identifiers where useful.`;
 
-  // Build stateless multi-turn input steps
+  // Build stateless multi-turn input steps from recent history only
   const inputSteps: Array<Record<string, unknown>> = [];
-  for (let i = 0; i < messages.length; i++) {
-    const msg = messages[i];
-    const isLastUser = i === messages.length - 1 && msg.role === 'user';
+  for (let i = 0; i < recentMessages.length; i++) {
+    const msg = recentMessages[i];
+    const isLastMessage = i === recentMessages.length - 1;
+    const isLastUser = isLastMessage && msg.role === 'user';
+    const messageText =
+      isLastMessage || msg.content.length <= MAX_OLDER_MESSAGE_CHARS
+        ? msg.content
+        : `${msg.content.slice(0, MAX_OLDER_MESSAGE_CHARS)}\n[...truncated]`;
 
     if (msg.role === 'user') {
       const contentBlocks: Array<Record<string, unknown>> = [];
@@ -512,12 +536,12 @@ app.post('/api/chat/stream', aiChatLimiter, async (req, res) => {
           }
         }
       }
-      contentBlocks.push({ type: 'text', text: msg.content });
+      contentBlocks.push({ type: 'text', text: messageText });
       inputSteps.push({ type: 'user_input', content: contentBlocks });
     } else {
       inputSteps.push({
         type: 'model_output',
-        content: [{ type: 'text', text: msg.content }],
+        content: [{ type: 'text', text: messageText }],
       });
     }
   }
@@ -525,6 +549,7 @@ app.post('/api/chat/stream', aiChatLimiter, async (req, res) => {
   res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
   res.setHeader('Cache-Control', 'no-cache, no-transform');
   res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
   res.flushHeaders?.();
 
   let clientClosed = false;
@@ -532,11 +557,17 @@ app.post('/api/chat/stream', aiChatLimiter, async (req, res) => {
     clientClosed = true;
   });
 
+  const { model: chatModel, thinkingLevel } = resolveChatModelAndThinking(
+    toolMode,
+    attachments.length > 0
+  );
+
   try {
     const stream = await ai.interactions.create({
-      model: 'gemini-helium',
+      model: chatModel,
       input: inputSteps as never,
       system_instruction: systemInstruction,
+      generation_config: { thinking_level: thinkingLevel },
       stream: true,
       store: false,
     });
@@ -1046,7 +1077,7 @@ app.all('/api/*', (_req, res) => {
   res.status(404).json({ error: 'API route not found.' });
 });
 
-function buildLiveVoiceInstruction(lang: 'en' | 'sw'): string {
+function buildLiveVoiceInstruction(lang: 'en' | 'sw', isFounder = false): string {
   const spokenStyle =
     lang === 'sw'
       ? `\n\nMuongozo wa Mazungumzo ya Sauti ya Moja kwa Moja:
@@ -1059,7 +1090,8 @@ function buildLiveVoiceInstruction(lang: 'en' | 'sw'): string {
 - Avoid markdown symbols (no asterisks, hashtags, bullet characters, or code blocks unless specifically requested).
 - Match the user's language fluently — respond in English if they speak English, or fluent Kiswahili if they speak Kiswahili.
 - Expect natural interruptions and conversational turn-taking.`;
-  return `${FOUNDER_IDENTITY_DIRECTIVE[lang]}${spokenStyle}`;
+  const founderContext = isFounder ? `\n\n${FOUNDER_VERIFIED_CHAT_DIRECTIVE}` : '';
+  return `${FOUNDER_IDENTITY_DIRECTIVE[lang]}${founderContext}${spokenStyle}`;
 }
 
 function attachLiveVoiceWebSocket(httpServer: http.Server): void {
@@ -1134,13 +1166,19 @@ function attachLiveVoiceWebSocket(httpServer: http.Server): void {
     serverMetrics.liveVoiceSessions += 1;
 
     let closed = false;
+    let sessionStarted = false;
     let liveSession: Awaited<ReturnType<typeof liveAi.live.connect>> | null = null;
     let idleTimer: ReturnType<typeof setTimeout> | null = null;
+    let authWaitTimer: ReturnType<typeof setTimeout> | null = null;
 
     const cleanup = () => {
       if (closed) return;
       closed = true;
       activeLiveVoiceSessions = Math.max(0, activeLiveVoiceSessions - 1);
+      if (authWaitTimer) {
+        clearTimeout(authWaitTimer);
+        authWaitTimer = null;
+      }
       if (idleTimer) {
         clearTimeout(idleTimer);
         idleTimer = null;
@@ -1177,121 +1215,151 @@ function attachLiveVoiceWebSocket(httpServer: http.Server): void {
       }, 12 * 60 * 1000);
     };
 
+    const startUpstreamSession = async (idToken?: string) => {
+      if (closed || sessionStarted) return;
+      sessionStarted = true;
+      if (authWaitTimer) {
+        clearTimeout(authWaitTimer);
+        authWaitTimer = null;
+      }
+
+      const currentUser = idToken ? await verifyIdTokenString(idToken) : null;
+      if (closed) return;
+      const isFounder = isAuthorizedAdmin(currentUser);
+
+      liveAi.live
+        .connect({
+          model: 'gemini-4-live',
+          config: {
+            responseModalities: [Modality.AUDIO],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: { voiceName: voice },
+              },
+            },
+            inputAudioTranscription: {},
+            outputAudioTranscription: {},
+            systemInstruction: buildLiveVoiceInstruction(lang, isFounder),
+          },
+          callbacks: {
+            onopen: () => {
+              if (closed) return;
+              safeSend({ type: 'ready', lang, voice });
+            },
+            onmessage: (message: LiveServerMessage) => {
+              if (closed) return;
+              resetIdleTimer();
+              const sc = message.serverContent as
+                | (LiveServerMessage['serverContent'] & {
+                    interimInputTranscription?: { text?: string };
+                  })
+                | undefined;
+              if (!sc) return;
+
+              if (sc.interrupted) {
+                safeSend({ type: 'interrupted' });
+              }
+              if (sc.interimInputTranscription?.text) {
+                safeSend({
+                  type: 'interimInputTranscript',
+                  text: sc.interimInputTranscription.text,
+                });
+              }
+              if (sc.inputTranscription?.text) {
+                safeSend({
+                  type: 'inputTranscript',
+                  text: sc.inputTranscription.text,
+                });
+              }
+              if (sc.outputTranscription?.text) {
+                safeSend({
+                  type: 'outputTranscript',
+                  text: sc.outputTranscription.text,
+                });
+              }
+              if (sc.modelTurn?.parts) {
+                for (const part of sc.modelTurn.parts) {
+                  const audioData = part.inlineData?.data;
+                  if (typeof audioData === 'string' && audioData.length > 0) {
+                    safeSend({ type: 'audio', data: audioData });
+                  }
+                }
+              }
+              if (sc.turnComplete) {
+                safeSend({ type: 'turnComplete' });
+              }
+            },
+            onerror: (err: unknown) => {
+              if (closed) return;
+              serverMetrics.errors += 1;
+              const classified = classifyGeminiError(err, 'voice');
+              safeSend({
+                type: 'error',
+                code: classified.code,
+                message: classified.message,
+              });
+              cleanup();
+            },
+            onclose: () => {
+              if (closed) return;
+              safeSend({ type: 'closed' });
+              cleanup();
+            },
+          },
+        })
+        .then((session) => {
+          if (closed) {
+            try {
+              session.close();
+            } catch {
+              // Ignore
+            }
+            return;
+          }
+          liveSession = session;
+        })
+        .catch((err) => {
+          if (closed) return;
+          serverMetrics.errors += 1;
+          const classified = classifyGeminiError(err, 'voice');
+          safeSend({
+            type: 'error',
+            code: classified.code,
+            message: classified.message,
+          });
+          cleanup();
+        });
+    };
+
     resetIdleTimer();
     safeSend({ type: 'status', phase: 'connecting' });
 
-    liveAi.live
-      .connect({
-        model: 'gemini-4-live',
-        config: {
-          responseModalities: [Modality.AUDIO],
-          speechConfig: {
-            voiceConfig: {
-              prebuiltVoiceConfig: { voiceName: voice },
-            },
-          },
-          inputAudioTranscription: {},
-          outputAudioTranscription: {},
-          systemInstruction: buildLiveVoiceInstruction(lang),
-        },
-        callbacks: {
-          onopen: () => {
-            if (closed) return;
-            safeSend({ type: 'ready', lang, voice });
-          },
-          onmessage: (message: LiveServerMessage) => {
-            if (closed) return;
-            resetIdleTimer();
-            const sc = message.serverContent as
-              | (LiveServerMessage['serverContent'] & {
-                  interimInputTranscription?: { text?: string };
-                })
-              | undefined;
-            if (!sc) return;
-
-            if (sc.interrupted) {
-              safeSend({ type: 'interrupted' });
-            }
-            if (sc.interimInputTranscription?.text) {
-              safeSend({
-                type: 'interimInputTranscript',
-                text: sc.interimInputTranscription.text,
-              });
-            }
-            if (sc.inputTranscription?.text) {
-              safeSend({
-                type: 'inputTranscript',
-                text: sc.inputTranscription.text,
-              });
-            }
-            if (sc.outputTranscription?.text) {
-              safeSend({
-                type: 'outputTranscript',
-                text: sc.outputTranscription.text,
-              });
-            }
-            if (sc.modelTurn?.parts) {
-              for (const part of sc.modelTurn.parts) {
-                const audioData = part.inlineData?.data;
-                if (typeof audioData === 'string' && audioData.length > 0) {
-                  safeSend({ type: 'audio', data: audioData });
-                }
-              }
-            }
-            if (sc.turnComplete) {
-              safeSend({ type: 'turnComplete' });
-            }
-          },
-          onerror: (err: unknown) => {
-            if (closed) return;
-            serverMetrics.errors += 1;
-            const classified = classifyGeminiError(err, 'voice');
-            safeSend({
-              type: 'error',
-              code: classified.code,
-              message: classified.message,
-            });
-            cleanup();
-          },
-          onclose: () => {
-            if (closed) return;
-            safeSend({ type: 'closed' });
-            cleanup();
-          },
-        },
-      })
-      .then((session) => {
-        if (closed) {
-          try {
-            session.close();
-          } catch {
-            // Ignore
-          }
-          return;
-        }
-        liveSession = session;
-      })
-      .catch((err) => {
-        if (closed) return;
-        serverMetrics.errors += 1;
-        const classified = classifyGeminiError(err, 'voice');
-        safeSend({
-          type: 'error',
-          code: classified.code,
-          message: classified.message,
-        });
-        cleanup();
-      });
+    // Wait briefly for the client's initial auth frame before starting as guest.
+    authWaitTimer = setTimeout(() => {
+      void startUpstreamSession('');
+    }, 800);
 
     clientWs.on('message', (raw) => {
-      if (closed || !liveSession) return;
+      if (closed) return;
       resetIdleTimer();
       try {
         const msg = JSON.parse(raw.toString()) as {
           type?: string;
+          token?: string;
           data?: string;
           text?: string;
         };
+        if (msg.type === 'auth') {
+          if (!sessionStarted) {
+            void startUpstreamSession(typeof msg.token === 'string' ? msg.token : '');
+          }
+          return;
+        }
+        if (msg.type === 'end') {
+          cleanup();
+          return;
+        }
+        if (!liveSession) return;
         if (msg.type === 'audio' && typeof msg.data === 'string' && msg.data.length > 0) {
           liveSession.sendRealtimeInput({
             audio: {
@@ -1304,8 +1372,6 @@ function attachLiveVoiceWebSocket(httpServer: http.Server): void {
             turns: [{ role: 'user', parts: [{ text: msg.text.trim().slice(0, 4000) }] }],
             turnComplete: true,
           });
-        } else if (msg.type === 'end') {
-          cleanup();
         }
       } catch {
         // Ignore malformed client frames without crashing session

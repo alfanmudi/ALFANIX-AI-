@@ -362,12 +362,14 @@ export function ChatView({
       pending: true,
     };
 
-    const conversationForApi = isRegenerate
-      ? baseHistory.map((m) => ({ role: m.role, content: m.content }))
-      : [
-          ...baseHistory.map((m) => ({ role: m.role, content: m.content })),
-          { role: 'user' as const, content: userMsg.content },
-        ];
+    const conversationForApi = (
+      isRegenerate
+        ? baseHistory.map((m) => ({ role: m.role, content: m.content }))
+        : [
+            ...baseHistory.map((m) => ({ role: m.role, content: m.content })),
+            { role: 'user' as const, content: userMsg.content },
+          ]
+    ).slice(-12);
 
     if (isRegenerate) {
       onMessagesChange(() => [...baseHistory, placeholderAssistant]);
